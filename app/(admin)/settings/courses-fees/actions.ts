@@ -1,9 +1,10 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { z } from "zod";
 import { type ActionResult, dbErrorMessage, fail, ok, zodFieldErrors } from "@/lib/action-result";
 import { findCurrentAdmin } from "@/lib/auth";
+import { ENROLL_FORM_TAG } from "@/lib/courses";
 import { createClient } from "@/lib/supabase/server";
 
 const schema = z
@@ -51,5 +52,6 @@ export async function changeFee(_prev: ActionResult | null, formData: FormData):
   }
 
   revalidatePath("/settings/courses-fees");
+  revalidateTag(ENROLL_FORM_TAG, "max");
   return ok(undefined, "Fee changed.");
 }

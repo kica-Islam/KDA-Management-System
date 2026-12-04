@@ -4,7 +4,8 @@ import type { Database } from "@/lib/supabase/database.types";
 
 const PUBLIC_PATHS = ["/login"];
 const TOKEN_ROUTES = ["/api/cron/", "/api/backup/"]; // protected by their own bearer tokens
-const PASS_THROUGH = ["/auth/signout"];
+// Public pages for families: no session needed, and signed-in admins may view them too.
+const PASS_THROUGH = ["/auth/signout", "/enroll"];
 const PASSWORD_PATH = "/account/password";
 
 function matches(pathname: string, prefixes: string[]) {

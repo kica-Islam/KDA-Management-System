@@ -48,11 +48,11 @@ export const NAV: NavSection[] = [
     description: "Applications, enrolled students and their records.",
     phase: 2,
     tabs: [
-      { slug: "", label: "All Students", phase: 2 },
-      { slug: "new-applications", label: "New Applications", phase: 2 },
-      { slug: "archived", label: "Archived", phase: 2 },
-      { slug: "add", label: "Add Student", phase: 2 },
-      { slug: "import", label: "Import", phase: 2 },
+      { slug: "", label: "All Students", phase: 2, built: true },
+      { slug: "new-applications", label: "New Applications", phase: 2, built: true },
+      { slug: "archived", label: "Archived", phase: 2, built: true },
+      { slug: "add", label: "Add Student", phase: 2, built: true },
+      { slug: "import", label: "Import", phase: 2, built: true },
     ],
   },
   {
@@ -111,8 +111,8 @@ export const NAV: NavSection[] = [
     description: "Scholarship coupons, Zakat and special discounts.",
     phase: 2,
     tabs: [
-      { slug: "", label: "Coupons", phase: 2 },
-      { slug: "new", label: "New Coupon", phase: 2 },
+      { slug: "", label: "Coupons", phase: 2, built: true },
+      { slug: "new", label: "New Coupon", phase: 2, built: true },
       { slug: "ledger", label: "Discount Ledger", phase: 3 },
       { slug: "students", label: "Zakat & Discount Students", phase: 3 },
     ],
@@ -139,9 +139,9 @@ export const NAV: NavSection[] = [
     label: "Notifications",
     icon: Bell,
     description: "In-app notifications for the admin team.",
-    phase: 4,
+    phase: 2,
     tabs: [
-      { slug: "", label: "All", phase: 4 },
+      { slug: "", label: "All", phase: 2, built: true },
       { slug: "settings", label: "Settings", phase: 4 },
     ],
   },
@@ -154,7 +154,7 @@ export const NAV: NavSection[] = [
     tabs: [
       { slug: "organization", label: "Organization", phase: 1, built: true },
       { slug: "courses-fees", label: "Courses & Fees", phase: 1, built: true },
-      { slug: "enrollment-form", label: "Enrollment Form", phase: 2 },
+      { slug: "enrollment-form", label: "Enrollment Form", phase: 4 },
       { slug: "billing", label: "Billing", phase: 3 },
       { slug: "users", label: "Users & Roles", phase: 1, built: true },
       { slug: "notifications", label: "Notifications", phase: 4 },

@@ -70,7 +70,7 @@ Admin system for **Darul-Arqam Islamic School & Culture Center** (a project of K
 
 ## Build order
 
-Work in this order and finish each phase before starting the next (spec 17):
+Work in this order and finish each phase before starting the next (spec 17). Before starting a phase, read its section in `docs/PHASE-NOTES.md` (what earlier phases left for it):
 
 1. Foundation — auth (admins only), layout, Settings (Organization, Courses & Fees, Users), schema + RLS, backup job, keep-alive cron.
 2. Enrollment and students — public form (with admission fee and transport question), student list and profile, statuses, re-enrollment, archive/delete, add student, import/export, coupons.
@@ -82,7 +82,9 @@ Work in this order and finish each phase before starting the next (spec 17):
 - `npm run dev` — local server
 - `npm run build` — production build (must pass before finishing a task)
 - `npm run lint` and `npx tsc --noEmit` — must pass before finishing a task
-- `npx supabase migration new <name>` / `npx supabase db push --remote` — database changes (there is no local database; pushing changes the live project, so confirm first)
-- `npx supabase gen types typescript --remote > lib/supabase/database.types.ts` — regenerate types after each migration
+- `npx supabase migration new <name>` / `npx supabase db push --remote` — database changes. The CLI is linked to the **kda-dev** project, so this pushes to dev. There is no local database.
+- Live project: push only with an explicit live ref (`--remote=<live-ref>`), only after testing on kda-dev, and only after the user confirms.
+- `npx supabase gen types typescript --remote > lib/supabase/database.types.ts` — regenerate types after each migration (from kda-dev)
+- `npm run dev` reads `.env.development.local` (kda-dev keys) before `.env.local` (live keys). Test only against kda-dev; never write to live data while testing.
 - `node --env-file=.env.local scripts/create-super-admin.mts --email <email> --name "<name>"` — one-time: create the first Super Admin
 - First-time setup steps (Supabase, Vercel env vars, backup): `docs/SETUP.md`

@@ -1,10 +1,12 @@
 import { hasBearer } from "@/lib/bearer";
+import { cleanupGuard } from "@/lib/guard";
 import { serverEnv } from "@/lib/env.server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
  * Vercel Cron (vercel.json): a tiny query every two days so the free Supabase
- * project is never paused during school holidays.
+ * project is never paused during school holidays. Also clears old
+ * public-form guard rows.
  */
 export async function GET(request: Request) {
   if (!hasBearer(request, serverEnv().CRON_SECRET)) {
@@ -15,5 +17,7 @@ export async function GET(request: Request) {
   if (error) {
     return Response.json({ ok: false, error: "Database query failed" }, { status: 500 });
   }
+  // Housekeeping: drop public-form guard rows older than a day.
+  await cleanupGuard();
   return Response.json({ ok: true, at: new Date().toISOString() });
 }

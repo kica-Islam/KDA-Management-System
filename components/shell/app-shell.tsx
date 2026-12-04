@@ -3,7 +3,7 @@
 import { Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, Suspense, useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import { locate, NAV, sectionHref } from "@/lib/nav";
 
@@ -12,13 +12,15 @@ const COLLAPSE_KEY = "kda.sidebar.collapsed";
 /**
  * Admin shell: left sidebar (248px, collapsible to 72px on desktop; a
  * slide-out drawer below 1024px) and the 60px top bar.
+ *
+ * The parts that read the URL (active section, breadcrumb) sit in Suspense:
+ * on routes with a dynamic param (/students/[id]) the pathname is only known
+ * at request time, and the rest of the shell must still prerender.
  */
 export function AppShell({ topBarEnd, children }: { topBarEnd: ReactNode; children: ReactNode }) {
-  const pathname = usePathname();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const drawerRef = useRef<HTMLDialogElement>(null);
-  const { section, tab } = locate(pathname);
 
   useEffect(() => {
     // Restore the desktop collapse choice after hydration.
@@ -32,13 +34,6 @@ export function AppShell({ topBarEnd, children }: { topBarEnd: ReactNode; childr
     if (drawerOpen && !el.open) el.showModal();
     if (!drawerOpen && el.open) el.close();
   }, [drawerOpen]);
-
-  // Close the drawer after navigating.
-  const [lastPath, setLastPath] = useState(pathname);
-  if (lastPath !== pathname) {
-    setLastPath(pathname);
-    setDrawerOpen(false);
-  }
 
   const toggleCollapsed = () => {
     setCollapsed((c) => {
@@ -57,7 +52,9 @@ export function AppShell({ topBarEnd, children }: { topBarEnd: ReactNode; childr
         )}
       >
         <Brand collapsed={collapsed} />
-        <SidebarNav pathname={pathname} collapsed={collapsed} />
+        <Suspense fallback={<SidebarNav pathname="" collapsed={collapsed} />}>
+          <CurrentSidebarNav collapsed={collapsed} />
+        </Suspense>
         <div className="border-t border-white/10 p-3">
           <button
             type="button"
@@ -104,7 +101,9 @@ export function AppShell({ topBarEnd, children }: { topBarEnd: ReactNode; childr
               <X aria-hidden="true" className="size-5" />
             </button>
           </div>
-          <SidebarNav pathname={pathname} collapsed={false} touch />
+          <Suspense fallback={<SidebarNav pathname="" collapsed={false} touch />}>
+            <CurrentSidebarNav collapsed={false} touch onNavigate={() => setDrawerOpen(false)} />
+          </Suspense>
         </div>
       </dialog>
 
@@ -120,12 +119,9 @@ export function AppShell({ topBarEnd, children }: { topBarEnd: ReactNode; childr
             <Menu aria-hidden="true" className="size-5" />
           </button>
           <p className="min-w-0 flex-1 truncate text-body text-gray-600">
-            {section ? (
-              <>
-                <span className="font-medium text-gray-900">{section.label}</span>
-                {tab && section.tabs.length > 1 ? <span className="hidden sm:inline"> / {tab.label}</span> : null}
-              </>
-            ) : null}
+            <Suspense fallback={null}>
+              <Breadcrumb />
+            </Suspense>
           </p>
           <div className="flex items-center gap-1">{topBarEnd}</div>
         </header>
@@ -163,7 +159,32 @@ function Brand({ collapsed }: { collapsed: boolean }) {
   );
 }
 
-function SidebarNav({ pathname, collapsed, touch }: { pathname: string; collapsed: boolean; touch?: boolean }) {
+function Breadcrumb() {
+  const { section, tab } = locate(usePathname());
+  if (!section) return null;
+  return (
+    <>
+      <span className="font-medium text-gray-900">{section.label}</span>
+      {tab && section.tabs.length > 1 ? <span className="hidden sm:inline"> / {tab.label}</span> : null}
+    </>
+  );
+}
+
+function CurrentSidebarNav(props: { collapsed: boolean; touch?: boolean; onNavigate?: () => void }) {
+  return <SidebarNav pathname={usePathname()} {...props} />;
+}
+
+function SidebarNav({
+  pathname,
+  collapsed,
+  touch,
+  onNavigate,
+}: {
+  pathname: string;
+  collapsed: boolean;
+  touch?: boolean;
+  onNavigate?: () => void;
+}) {
   return (
     <nav aria-label="Sections" className="flex-1 overflow-y-auto px-3 py-2">
       <ul className="flex flex-col gap-0.5">
@@ -176,6 +197,7 @@ function SidebarNav({ pathname, collapsed, touch }: { pathname: string; collapse
                 href={sectionHref(section)}
                 aria-current={active ? "page" : undefined}
                 title={collapsed ? section.label : undefined}
+                onClick={onNavigate}
                 className={cn(
                   "relative flex items-center gap-3 rounded-sm px-3 text-body transition-colors duration-150",
                   touch ? "h-11" : "h-10",

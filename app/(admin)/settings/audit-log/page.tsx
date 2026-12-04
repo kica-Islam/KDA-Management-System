@@ -5,6 +5,7 @@ import { SectionHeader } from "@/components/shell/section-header";
 import { type Column, DataTable } from "@/components/ui/data-table";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Pager } from "@/components/ui/pager";
+import { ACTION_LABELS, type AuditRow, describeAudit } from "@/lib/audit";
 import { getCurrentAdmin } from "@/lib/auth";
 import { formatDateTime, formatWon } from "@/lib/format";
 import { readPage, type SearchParams } from "@/lib/pagination";
@@ -12,50 +13,8 @@ import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Audit Log · Settings" };
 
-type Row = {
-  id: number;
-  created_at: string;
-  actor_email: string | null;
-  action: string;
-  entity_type: string;
-  entity_id: string | null;
-  amount: number | null;
-  reason: string | null;
-  details: unknown;
-};
-
-const ACTION_LABELS: Record<string, string> = {
-  "fee.change": "Fee changed",
-  "settings.organization_update": "Organization details changed",
-  "user.create": "Admin added",
-  "user.role_change": "Role changed",
-  "user.deactivate": "Admin deactivated",
-  "user.reactivate": "Admin reactivated",
-  "user.password_reset": "Password reset",
-  "account.password_change": "Own password changed",
-};
-
-function describe(row: Row): string {
-  const d = (row.details ?? {}) as Record<string, unknown>;
-  switch (row.action) {
-    case "fee.change": {
-      const what = d.fee_type === "tuition" ? `${d.course_code ?? "Course"} tuition` : d.fee_type === "admission" ? "Admission fee" : "Transport fee";
-      const from = typeof d.old_amount === "number" ? formatWon(d.old_amount) : "—";
-      const to = typeof d.new_amount === "number" ? formatWon(d.new_amount) : "—";
-      return `${what}: ${from} → ${to}, from ${String(d.effective_month ?? "").slice(0, 7)}`;
-    }
-    case "settings.organization_update": {
-      const changes = d.changes && typeof d.changes === "object" ? Object.keys(d.changes as object) : [];
-      return changes.length ? `Fields: ${changes.join(", ").replaceAll("_", " ")}` : "";
-    }
-    case "user.create":
-      return `${d.email ?? ""} as ${d.role === "super_admin" ? "Super Admin" : "Admin"}`;
-    case "user.role_change":
-      return `${d.email ?? ""}: ${d.to === "super_admin" ? "Admin → Super Admin" : "Super Admin → Admin"}`;
-    default:
-      return typeof d.email === "string" ? d.email : "";
-  }
-}
+type Row = AuditRow;
+const describe = describeAudit;
 
 export default function AuditLogPage({ searchParams }: PageProps<"/settings/audit-log">) {
   return (

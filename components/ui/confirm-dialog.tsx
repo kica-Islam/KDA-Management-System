@@ -8,7 +8,8 @@ import { Field, Input } from "./field";
 type ConfirmDialogProps = {
   open: boolean;
   onClose: () => void;
-  onConfirm: () => void;
+  /** Receives the typed text when typedConfirmation is set. */
+  onConfirm: (typed?: string) => void;
   /** States the action, e.g. "Deactivate Aisha Rahman?" */
   title: string;
   /** States the consequence. */
@@ -52,7 +53,7 @@ export function ConfirmDialog({
           <Button variant="secondary" onClick={close} disabled={pending}>
             Cancel
           </Button>
-          <Button variant={destructive ? "danger" : "primary"} onClick={onConfirm} pending={pending} disabled={!matches}>
+          <Button variant={destructive ? "danger" : "primary"} onClick={() => onConfirm(typedConfirmation ? typed.trim() : undefined)} pending={pending} disabled={!matches}>
             {confirmLabel}
           </Button>
         </>

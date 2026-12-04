@@ -1,6 +1,7 @@
 import { Hammer } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { SectionHeader } from "@/components/shell/section-header";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -40,7 +41,15 @@ export async function generateMetadata({ params }: PageProps<"/[section]/[[...ta
   return { title: found.tab && found.section.tabs.length > 1 ? `${found.tab.label} · ${found.section.label}` : found.section.label };
 }
 
-export default async function PlaceholderPage({ params }: PageProps<"/[section]/[[...tab]]">) {
+export default function PlaceholderPage({ params }: PageProps<"/[section]/[[...tab]]">) {
+  return (
+    <Suspense fallback={<div className="h-64 animate-pulse rounded-md bg-gray-100" />}>
+      <Placeholder params={params} />
+    </Suspense>
+  );
+}
+
+async function Placeholder({ params }: { params: PageProps<"/[section]/[[...tab]]">["params"] }) {
   const { section: sectionSlug, tab: tabSlug } = await params;
   const found = resolve(sectionSlug, tabSlug);
   if (!found) notFound();
