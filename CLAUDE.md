@@ -82,4 +82,7 @@ Work in this order and finish each phase before starting the next (spec 17):
 - `npm run dev` — local server
 - `npm run build` — production build (must pass before finishing a task)
 - `npm run lint` and `npx tsc --noEmit` — must pass before finishing a task
-- `npx supabase migration new <name>` / `npx supabase db push` — database changes
+- `npx supabase migration new <name>` / `npx supabase db push --remote` — database changes (there is no local database; pushing changes the live project, so confirm first)
+- `npx supabase gen types typescript --remote > lib/supabase/database.types.ts` — regenerate types after each migration
+- `node --env-file=.env.local scripts/create-super-admin.mts --email <email> --name "<name>"` — one-time: create the first Super Admin
+- First-time setup steps (Supabase, Vercel env vars, backup): `docs/SETUP.md`
