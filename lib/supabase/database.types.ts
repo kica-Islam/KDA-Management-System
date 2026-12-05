@@ -1725,10 +1725,7 @@ isOneToOne: false
       } },
 "collected_by_course":
 { Args: { "p_from": string,"p_to": string }; Returns: {
-              "amount": number,
-"course_id": string,
-"label": string,
-"sort_order": number
+              "amount": number,"course_id": string,"label": string,"sort_order": number
             }[]
                            },
 "create_coupon":
