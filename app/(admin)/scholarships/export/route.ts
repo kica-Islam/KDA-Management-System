@@ -14,7 +14,8 @@ const HEADERS = [
   "Expires",
   "Uses",
   "Usage limit",
-  "Discount per month now (KRW)",
+  "Total discount given (KRW)",
+  "Bill lines discounted",
   "Status",
   "Description",
   "Created (Korea time)",
@@ -31,7 +32,7 @@ export async function GET(request: NextRequest) {
   const { data, error } = await applyCouponFilters(
     supabase
       .from("coupon_list")
-      .select("code, occasion, course_name, kind, value, fund, expires_on, uses, usage_limit, monthly_discount, status, description, created_at"),
+      .select("code, occasion, course_name, kind, value, fund, expires_on, uses, usage_limit, total_given, months_counted, status, description, created_at"),
     filters,
   )
     .order("created_at", { ascending: false })
@@ -56,7 +57,8 @@ export async function GET(request: NextRequest) {
     c.expires_on ?? "No expiry",
     c.uses,
     c.usage_limit,
-    c.monthly_discount,
+    c.total_given,
+    c.months_counted,
     couponStatusMeta(c.status ?? "").label,
     c.description,
     c.created_at ? seoul.format(new Date(c.created_at)) : "",
@@ -65,7 +67,7 @@ export async function GET(request: NextRequest) {
   const name = `coupons-${fileStamp()}`;
   if (format === "csv") return fileResponse(toCsv(HEADERS, rows), `${name}.csv`, "csv");
   return fileResponse(
-    toXlsx([{ name: "Coupons", headers: HEADERS, rows, widths: [24, 28, 16, 18, 10, 16, 12, 8, 11, 16, 10, 40, 18] }]),
+    toXlsx([{ name: "Coupons", headers: HEADERS, rows, widths: [24, 28, 16, 18, 10, 16, 12, 8, 11, 18, 12, 10, 40, 18] }]),
     `${name}.xlsx`,
     "xlsx",
   );

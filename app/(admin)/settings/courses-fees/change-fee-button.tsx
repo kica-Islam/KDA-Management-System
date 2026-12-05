@@ -12,7 +12,7 @@ import { formatWon } from "@/lib/format";
 import { changeFee } from "./actions";
 
 type Props = {
-  feeType: "tuition" | "admission" | "transport";
+  feeType: "tuition" | "admission";
   courseId?: string;
   /** e.g. "Qur'an monthly tuition" */
   feeLabel: string;

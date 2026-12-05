@@ -6,12 +6,12 @@ import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { seoulToday } from "@/lib/age";
 import { countryNames } from "@/lib/countries";
 import { GENDERS, QURAN_LEVELS, REFERRALS } from "@/lib/enrollment";
-import { formatDate } from "@/lib/format";
+import { formatDate, formatWon } from "@/lib/format";
 import { formatPhone, phoneCountries, splitPhone, whatsappDigits } from "@/lib/phone";
-import { toAdmissionFee, toTransport } from "@/lib/settings";
+import { toTransport } from "@/lib/settings";
 import type { StudentProfile } from "@/lib/student-profile";
 import { createClient } from "@/lib/supabase/server";
-import { AdmissionKit, EditDetailsButton, ExistingStudentToggle, TransportEditor } from "./overview-parts";
+import { EditDetailsButton, ExistingStudentToggle, TransportEditor } from "./overview-parts";
 import { ProfileShell } from "./profile-shell";
 
 export const metadata: Metadata = { title: "Student · Students" };
@@ -38,10 +38,8 @@ const none = <span className="text-gray-400">—</span>;
 async function Overview({ profile }: { profile: StudentProfile }) {
   const { student: s } = profile;
   const supabase = await createClient();
-  const { data: settings } = await supabase.from("settings").select("key, value").in("key", ["transport", "admission_fee"]);
-  const byKey = new Map((settings ?? []).map((r) => [r.key, r.value]));
-  const transport = toTransport(byKey.get("transport"));
-  const admission = toAdmissionFee(byKey.get("admission_fee"));
+  const { data: setting } = await supabase.from("settings").select("value").eq("key", "transport").maybeSingle();
+  const transport = toTransport(setting?.value);
   const phone = splitPhone(s.phone);
   const wa = whatsappDigits(s.phone);
 
@@ -133,22 +131,12 @@ async function Overview({ profile }: { profile: StudentProfile }) {
         <Card>
           <CardHeader
             title="Enrollment"
-            actions={<ExistingStudentToggle studentId={s.id} existing={s.existing_student} admissionDue={s.admission_fee_due} />}
+            actions={<ExistingStudentToggle studentId={s.id} existing={s.existing_student} />}
           />
           <CardBody className="py-2 md:py-3">
             <dl className="divide-y divide-gray-100">
               <Row label="Student type">
                 {s.existing_student ? <Badge tone="primary">Existing student</Badge> : <Badge>New student</Badge>}
-              </Row>
-              <Row label="Admission fee">
-                {s.admission_fee_due ? (
-                  <span>
-                    Due on the first bill
-                    <span className="block text-small text-gray-500">Billing starts in Phase 3.</span>
-                  </span>
-                ) : (
-                  <span className="text-gray-600">Not charged</span>
-                )}
               </Row>
               {s.status === "pending_review" && s.review_reason ? <Row label="Review reason">{s.review_reason}</Row> : null}
               <Row label="Registered">{formatDate(s.registered_at)}</Row>
@@ -156,21 +144,6 @@ async function Overview({ profile }: { profile: StudentProfile }) {
               {s.left_on ? <Row label="Left on">{formatDate(`${s.left_on}T12:00:00Z`)}</Row> : null}
               {s.archived_at ? <Row label="Archived">{formatDate(s.archived_at)}</Row> : null}
             </dl>
-          </CardBody>
-        </Card>
-
-        <Card>
-          <CardHeader
-            title="Admission kit"
-            description={admission.includes.length ? `Included with the admission fee: ${admission.includes.join(", ").toLowerCase()}.` : undefined}
-          />
-          <CardBody>
-            <AdmissionKit
-              studentId={s.id}
-              booksGivenOn={s.books_given_on}
-              bagGivenOn={s.bag_given_on}
-              includes={admission.includes}
-            />
           </CardBody>
         </Card>
 
@@ -186,6 +159,7 @@ async function Overview({ profile }: { profile: StudentProfile }) {
                   pickup_note: s.pickup_note ?? "",
                   free: s.free_transport,
                   condition: s.free_transport_condition ?? "",
+                  fee: s.transport_fee === null ? "" : String(s.transport_fee),
                   note: s.free_transport_note ?? "",
                 }}
               />
@@ -208,11 +182,13 @@ async function Overview({ profile }: { profile: StudentProfile }) {
                       ) : null}
                     </span>
                   ) : (
-                    <span>
+                    <span className="flex flex-wrap items-center gap-2">
                       <Badge tone="info">Paid</Badge>
-                      <span className="ml-2 text-small text-gray-500">
-                        {transport.monthly_fee > 0 ? "Billed monthly" : "Fee is ₩0 for now"}
-                      </span>
+                      {s.transport_fee === null ? (
+                        <Badge tone="warning">Transport fee not set</Badge>
+                      ) : (
+                        <span className="tabular">{formatWon(s.transport_fee)} a month</span>
+                      )}
                     </span>
                   )
                 ) : (

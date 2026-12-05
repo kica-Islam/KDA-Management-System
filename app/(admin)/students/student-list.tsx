@@ -1,6 +1,7 @@
 import { Cake, FileUp, UserPlus, Users } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
+import { BillStatusBadge } from "@/components/billing/badges";
 import { SectionHeader } from "@/components/shell/section-header";
 import { StatusControl } from "@/components/students/status-control";
 import { Badge } from "@/components/ui/badge";
@@ -123,6 +124,36 @@ async function StudentListContent({ view, searchParams }: { view: StudentView; s
   const rows = (result.data ?? []) as Row[];
   const total = result.count ?? 0;
 
+  // This month's payment status for the students on this page (spec 8.9).
+  const { data: billingData } = rows.length
+    ? await supabase
+        .from("student_billing")
+        .select("id, bill_status, balance_this_month, owed_earlier, stopped")
+        .in(
+          "id",
+          rows.map((r) => r.id),
+        )
+    : { data: [] };
+  const billing = new Map((billingData ?? []).map((b) => [b.id as string, b]));
+  const paymentCell = (r: Row) => {
+    const b = billing.get(r.id);
+    if (!b) return <span className="text-small text-gray-400">—</span>;
+    return (
+      <span className="flex flex-col items-start gap-0.5">
+        {b.stopped ? (
+          <BillStatusBadge status="stopped" />
+        ) : b.bill_status ? (
+          <BillStatusBadge status={b.bill_status} />
+        ) : (
+          <span className="text-small text-gray-500">Not billed</span>
+        )}
+        {(b.owed_earlier ?? 0) > 0 ? (
+          <span className="text-small whitespace-nowrap text-danger-text tabular">+{formatWon(b.owed_earlier ?? 0)} earlier</span>
+        ) : null}
+      </span>
+    );
+  };
+
   // The exact list URL, so a profile's "← Back" returns here.
   const here = `${meta.path}${withParams(params, {}).replace(/^\?$/, "")}`;
   const profileHref = (id: string) => `/students/${id}?from=${encodeURIComponent(here)}`;
@@ -197,6 +228,7 @@ async function StudentListContent({ view, searchParams }: { view: StudentView; s
       align: "right",
       cell: (r) => <span className="whitespace-nowrap">{r.courses_label ? formatWon(r.monthly_fee) : "—"}</span>,
     },
+    { key: "payment", header: "Payment this month", cell: paymentCell },
     {
       key: "referral",
       header: "Referral",
@@ -303,6 +335,7 @@ async function StudentListContent({ view, searchParams }: { view: StudentView; s
                     {r.courses_label ? formatWon(r.monthly_fee) : "—"}
                   </span>
                 </div>
+                {billing.has(r.id) ? <div>{paymentCell(r)}</div> : null}
                 <p className="text-small text-gray-600">
                   {r.courses_label ?? "No open course"}
                   {r.classes_per_week ? ` · ${r.classes_per_week}/wk` : ""}

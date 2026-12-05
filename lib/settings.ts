@@ -50,7 +50,8 @@ export function toOrganization(value: unknown): Organization {
 }
 
 export type AdmissionFee = { amount: number; includes: string[] };
-export type TransportSetting = { monthly_fee: number; free_conditions: string[] };
+/** Transport has no global fee: free with a condition, or a custom fee per student. */
+export type TransportSetting = { free_conditions: string[] };
 
 export function toAdmissionFee(value: unknown): AdmissionFee {
   const v = (value ?? {}) as Partial<AdmissionFee>;
@@ -63,7 +64,6 @@ export function toAdmissionFee(value: unknown): AdmissionFee {
 export function toTransport(value: unknown): TransportSetting {
   const v = (value ?? {}) as Partial<TransportSetting>;
   return {
-    monthly_fee: typeof v.monthly_fee === "number" ? v.monthly_fee : 0,
     free_conditions: Array.isArray(v.free_conditions)
       ? v.free_conditions.filter((i): i is string => typeof i === "string")
       : [],

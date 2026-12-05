@@ -1,6 +1,7 @@
 import { Plus, TicketPercent } from "lucide-react";
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { DiscountTotalsPanel } from "@/components/billing/discount-totals";
 import { SectionHeader } from "@/components/shell/section-header";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
@@ -9,6 +10,7 @@ import { type Column, DataTable } from "@/components/ui/data-table";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ExportButton } from "@/components/ui/export-button";
 import { FilterBar } from "@/components/ui/filter-bar";
+import { MonthRangePicker } from "@/components/ui/month-range";
 import { Pager } from "@/components/ui/pager";
 import {
   applyCouponFilters,
@@ -20,8 +22,11 @@ import {
   readCouponFilters,
 } from "@/lib/coupons";
 import { loadCourses } from "@/lib/courses";
+import { ledgerTotals, loadLedger } from "@/lib/discounts";
 import { formatDate, formatWon } from "@/lib/format";
 import { readPage, type SearchParams, withParams } from "@/lib/pagination";
+import { rangeLabel, rangeOptions, readRange, yearStart } from "@/lib/period";
+import { currentMonth } from "@/lib/student-profile";
 import { createClient } from "@/lib/supabase/server";
 import { CouponActiveToggle } from "./coupon-active-toggle";
 
@@ -66,7 +71,8 @@ type Row = {
   expires_on: string | null;
   usage_limit: number;
   uses: number;
-  monthly_discount: number;
+  total_given: number;
+  months_counted: number;
   status: string;
   is_active: boolean;
   description: string | null;
@@ -76,12 +82,16 @@ async function CouponList({ searchParams }: { searchParams: Promise<SearchParams
   const [params, supabase] = await Promise.all([searchParams, createClient()]);
   const filters = readCouponFilters(params);
   const page = readPage(params);
-  const [courses, result] = await Promise.all([
+  const current = currentMonth();
+  const names = { from: "dfrom", to: "dto" };
+  const range = readRange(params, current, yearStart(current), names);
+  const [courses, ledger, result] = await Promise.all([
     loadCourses(supabase, { includeInactive: true }),
+    loadLedger(supabase, range, { q: "", fund: "", reason: "" }),
     applyCouponFilters(
       supabase
         .from("coupon_list")
-        .select("id, code, occasion, course_name, kind, value, fund, expires_on, usage_limit, uses, monthly_discount, status, is_active, description", {
+        .select("id, code, occasion, course_name, kind, value, fund, expires_on, usage_limit, uses, total_given, months_counted, status, is_active, description", {
           count: "exact",
         }),
       filters,
@@ -143,9 +153,14 @@ async function CouponList({ searchParams }: { searchParams: Promise<SearchParams
     },
     {
       key: "given",
-      header: <span title="Sum of the monthly discount for the students using this coupon now">Discount / month</span>,
+      header: <span title="Every discount this coupon has given on monthly bills, from the discount ledger">Total given</span>,
       align: "right",
-      cell: (r) => <span className="whitespace-nowrap tabular">{formatWon(r.monthly_discount)}</span>,
+      cell: (r) => (
+        <span className="flex flex-col items-end whitespace-nowrap tabular">
+          <span className="text-gray-900">{formatWon(r.total_given)}</span>
+          <span className="text-small text-gray-500">{r.months_counted === 1 ? "1 bill line" : `${r.months_counted} bill lines`}</span>
+        </span>
+      ),
     },
     { key: "status", header: "Status", cell: status },
     { key: "actions", header: <span className="sr-only">Actions</span>, align: "right", cell: (r) => <CouponActiveToggle id={r.id} code={r.code} active={r.is_active} /> },
@@ -172,12 +187,18 @@ async function CouponList({ searchParams }: { searchParams: Promise<SearchParams
 
   return (
     <div className="flex flex-col gap-4">
+      <DiscountTotalsPanel
+        totals={ledgerTotals(ledger)}
+        period={rangeLabel(range)}
+        exportHref={`/scholarships/ledger/export?from=${range.from.slice(0, 7)}&to=${range.to.slice(0, 7)}`}
+        picker={<MonthRangePicker months={rangeOptions(current)} from={range.from} to={range.to} names={names} />}
+      />
       <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
         <FilterBar
           searchLabel="Search coupons"
+          keep={{ size: params.size as string | undefined, dfrom: params.dfrom as string | undefined, dto: params.dto as string | undefined }}
           searchPlaceholder="Code or occasion"
           searchValue={filters.q}
-          keep={{ size: params.size as string | undefined }}
           selects={[
             {
               name: "status",
@@ -226,7 +247,7 @@ async function CouponList({ searchParams }: { searchParams: Promise<SearchParams
                 </p>
                 <p className="text-small text-gray-600 tabular">
                   Uses {r.uses} / {r.usage_limit} · {r.expires_on ? `Expires ${formatDate(r.expires_on)}` : "No expiry"} ·{" "}
-                  {formatWon(r.monthly_discount)}/month
+                  {formatWon(r.total_given)} given
                 </p>
                 <div>
                   <CouponActiveToggle id={r.id} code={r.code} active={r.is_active} />

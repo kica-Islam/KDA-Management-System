@@ -88,10 +88,10 @@ export function applyStudentFilters<Q>(query: Q, view: StudentView, f: StudentFi
   return q as unknown as Q;
 }
 
-/** The list URL to return to from a profile: student lists or notifications only. */
+/** The list URL to return to from a profile or receipt: an in-app list only. */
 export function safeReturnPath(value: string | null | undefined, fallback = "/students"): string {
   if (!value) return fallback;
-  const allowed = value.startsWith("/students") || value.startsWith("/notifications");
+  const allowed = ["/students", "/notifications", "/billing", "/scholarships"].some((p) => value.startsWith(p));
   if (!allowed || value.startsWith("//") || value.includes("\\")) return fallback;
   return value.slice(0, 500);
 }

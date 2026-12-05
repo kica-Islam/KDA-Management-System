@@ -38,7 +38,7 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 
 Never add a `NEXT_PUBLIC_` prefix to the secret key or the tokens. Redeploy after adding or changing a value.
 
-For local development the same names go in `.env.local` (see `.env.example`). `.env.local` is never committed.
+For local development the same names go in `.env.development.local`, with the **kda-dev** values (see `.env.example` and §8). Env files are never committed. Do not put live keys in any local file.
 
 `SUBMISSION_HASH_SECRET` keys the hashes of IP addresses, emails and submit ids used for rate limits and the double-submit guard. Changing it only resets those limits.
 
@@ -46,11 +46,17 @@ The enrollment form fails closed without Turnstile: with no site key the page sh
 
 ## 3. Create the first Super Admin
 
-Run this once, in your own terminal, from the project folder:
+Run this once, in your own terminal, from the project folder. For **kda-dev** (the default):
 
 ```
-node --env-file=.env.local scripts/create-super-admin.mts --email <your email> --name "<Your Name>"
+node --env-file=.env.development.local scripts/create-super-admin.mts --email <your email> --name "<Your Name>"
 ```
+
+For the **live** project, do it once at launch with a temporary file that Next.js never loads, then delete it:
+
+1. Create `.env.live.local` with only `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SECRET_KEY` from the live project (Supabase → Project Settings → API).
+2. Run `node --env-file=.env.live.local scripts/create-super-admin.mts --email <your email> --name "<Your Name>"`.
+3. Delete `.env.live.local` straight away.
 
 It prints a temporary password once. Sign in at `/login` with it; the app asks you to choose your own password straight away. Add the other admins from **Settings → Users & Roles**.
 
@@ -86,6 +92,7 @@ Families get a confirmation email after the form; every active admin gets the ne
 
 Local development and testing use a separate Supabase project, **kda-dev**, never the live one.
 
-- `.env.development.local` holds the kda-dev keys. `npm run dev` reads it before `.env.local`, so the local server always uses kda-dev.
+- `.env.development.local` holds the kda-dev keys and is the only env file on this machine. `npm run dev` reads it; scripts name it with `--env-file=.env.development.local`.
+- No live key is kept locally. Keep `.env.local` and `.env.production.local` absent: Next.js loads them automatically, so a live key there could reach a local build or the dev server.
 - The Supabase CLI is linked to kda-dev: `npx supabase db push --remote` and `npx supabase gen types ... --remote` change and read kda-dev.
-- To push migrations to the **live** project, pass its ref explicitly (`--remote=<live-ref>`), and only after the change is tested on kda-dev.
+- Migrations reach the **live** project only through the manual GitHub Actions workflow (§10), after the change is tested on kda-dev.

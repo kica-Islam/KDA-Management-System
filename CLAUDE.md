@@ -25,13 +25,13 @@ Admin system for **Darul-Arqam Islamic School & Culture Center** (a project of K
 ## Domain rules — never break these
 
 1. **One course per enrollment form.** Four courses: Qur'an (Tajweed, Hifz), Islamic Studies (Fiqh, Faith), Language (Bengali, Urdu, Korean, English), Character (Islamic Upbringing). Courses and tracks come from the database, never hard-coded.
-2. **Fees** (editable in Settings, seeded with these values): monthly tuition **₩100,000 per course**; one-time **admission fee ₩50,000**, which includes free books and a school bag. Monthly transport fee ₩0 until an admin sets it.
+2. **Fees** (editable in Settings, seeded with these values): monthly tuition **₩100,000 per course** (two courses = ₩200,000); **admission fee ₩50,000 per new enrollment**, which includes free books and a school bag. Transport is free under special conditions; otherwise a **custom monthly fee entered per student**. There is no global transport fee.
 3. **Every amount is calculated on the server** from the course settings and discounts. Never trust an amount sent from the browser.
 4. **Monthly bills are snapshots.** A bill, once created, is never recalculated. A fee change applies only from the next month. The discount ledger is written once a month and never recalculated.
 5. **No online payments.** No Stripe, Zeffy, Zelle or any payment gateway. Admins record payments by hand. Every payment requires a method: Cash, Bank deposit or Bank transfer (list editable in Settings).
 6. **Billing stops only at the end of a month.** A mid-month joiner pays the full month. No free first month, no sibling discount.
-   - **Admission fee:** billed once per student, as its own line on the first bill. Never again for a second course, a re-enrollment or an existing student. Track "Books given" and "Bag given" dates on the student.
-   - **Transport:** free under special conditions. An admin marks free transport with a condition from Settings (logged). Students on paid transport get a transport line on each bill (none while the fee is ₩0).
+   - **Admission fee:** billed **once per enrollment**, as its own line on that enrollment's first bill. Charged for a new student, each additional course and re-enrollment after Left or Cancelled. Not charged when an active student re-sends the same course, nor for existing students added manually or imported, unless the admin ticks "Charge admission fee". Track "Books given" and "Bag given" dates **per enrollment**.
+   - **Transport:** free under special conditions: an admin marks free transport with a condition from Settings (logged). Otherwise the admin enters the student's custom monthly transport fee (logged; applies from the next bill). A student using transport with neither is flagged "Transport fee not set" and gets no transport line.
 7. **Second course:** when a matching student (same name ignoring case/spaces/punctuation + same email) submits a form for a different course, add a new enrollment to the same profile and create an admin notification "Close the previous course?" with Close / Keep both. The old course keeps billing until an admin chooses.
 8. **Same course re-submission** updates the existing enrollment instead of creating a duplicate (spec 5.4).
 9. **Never delete anyone who was ever billed** — archive instead. Delete only never-billed students with no discount-ledger rows, Super Admin only, confirmed by typing the student's name.
@@ -74,17 +74,18 @@ Work in this order and finish each phase before starting the next (spec 17). Bef
 
 1. Foundation — auth (admins only), layout, Settings (Organization, Courses & Fees, Users), schema + RLS, backup job, keep-alive cron.
 2. Enrollment and students — public form (with admission fee and transport question), student list and profile, statuses, re-enrollment, archive/delete, add student, import/export, coupons.
-3. Billing — monthly bills (course, admission and transport lines), manual payments with method, receipts, families, unpaid months, waive, stop, refunds, discount ledger, Payments screen.
+3. Billing — monthly bills (course lines per course, an admission line per new enrollment, a transport line from the student's own fee), manual payments with method, receipts, families, unpaid months, waive, stop, refunds, discount ledger, Payments screen.
 4. Teachers, classes, routine, attendance, dashboard, reports, notifications, daily summary, birthdays.
 
 ## Commands
 
-- `npm run dev` — local server
-- `npm run build` — production build (must pass before finishing a task)
+**Env files.** Local work uses **kda-dev** only. `.env.development.local` holds the kda-dev keys and is the default for every command below. No live key is kept on this machine: live keys live only in Vercel (Production) and in the GitHub Environment `production`. Never create `.env.local` or `.env.production.local` with live keys (Next.js loads both automatically).
+
+- `npm run dev` — local server; Next.js reads `.env.development.local` (kda-dev)
+- `node --env-file=.env.development.local node_modules/next/dist/bin/next build` — production build (must pass before finishing a task). It needs only the two `NEXT_PUBLIC_SUPABASE_*` values and never reads the database; CI builds with placeholders
 - `npm run lint` and `npx tsc --noEmit` — must pass before finishing a task
-- `npx supabase migration new <name>` / `npx supabase db push --remote` — database changes. The CLI is linked to the **kda-dev** project, so this pushes to dev. There is no local database.
-- Live project: push only with an explicit live ref (`--remote=<live-ref>`), only after testing on kda-dev, and only after the user confirms.
+- `node --env-file=.env.development.local scripts/create-super-admin.mts --email <email> --name "<name>"` — create the first Super Admin on kda-dev
+- `npx supabase migration new <name>` / `npx supabase db push --remote` — database changes. The CLI is linked to the **kda-dev** project (`supabase/.temp/project-ref`), so this pushes to dev. There is no local database.
 - `npx supabase gen types typescript --remote > lib/supabase/database.types.ts` — regenerate types after each migration (from kda-dev)
-- `npm run dev` reads `.env.development.local` (kda-dev keys) before `.env.local` (live keys). Test only against kda-dev; never write to live data while testing.
-- `node --env-file=.env.local scripts/create-super-admin.mts --email <email> --name "<name>"` — one-time: create the first Super Admin
+- Live project: never from this machine. Migrations reach live only through the manual GitHub Actions workflow "Migrate live database" (`docs/SETUP.md` §10), after testing on kda-dev and after the user confirms.
 - First-time setup steps (Supabase, Vercel env vars, backup): `docs/SETUP.md`

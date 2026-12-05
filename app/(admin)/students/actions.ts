@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { type ActionResult, dbErrorMessage, fail, ok } from "@/lib/action-result";
 import { type CurrentAdmin, findCurrentAdmin } from "@/lib/auth";
+import { parseWon } from "@/lib/billing";
 import { loadCourses } from "@/lib/courses";
 import { agreedFeeSchema, parseCourse, parseEnrollment, parseStudent, readForm } from "@/lib/enrollment";
 import { STATUSES, type StudentStatus } from "@/lib/students";
@@ -75,14 +76,19 @@ export async function setExistingStudent(studentId: string, existing: boolean): 
   return ok(undefined, existing ? "Marked as an existing student." : "Marked as a new student.");
 }
 
-export async function setAdmissionKit(studentId: string, books: string | null, bag: string | null): Promise<ActionResult> {
+export async function setAdmissionKit(
+  studentId: string,
+  enrollmentId: string,
+  books: string | null,
+  bag: string | null,
+): Promise<ActionResult> {
   const gate = await requireAdmin();
   if (!gate.ok) return gate.result;
-  if (badId(studentId)) return fail("Invalid request.");
+  if (badId(studentId, enrollmentId)) return fail("Invalid request.");
   for (const d of [books, bag]) if (d !== null && !isoDate.safeParse(d).success) return fail("Choose a valid date.");
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_admission_kit", {
-    p_id: studentId,
+    p_enrollment_id: enrollmentId,
     p_books_given_on: books as string,
     p_bag_given_on: bag as string,
   });
@@ -91,23 +97,55 @@ export async function setAdmissionKit(studentId: string, books: string | null, b
   return ok(undefined, "Admission kit updated.");
 }
 
+export async function setAdmissionCharge(studentId: string, enrollmentId: string, charge: boolean): Promise<ActionResult> {
+  const gate = await requireAdmin();
+  if (!gate.ok) return gate.result;
+  if (badId(studentId, enrollmentId)) return fail("Invalid request.");
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_admission_charge", { p_enrollment_id: enrollmentId, p_charge: Boolean(charge) });
+  if (error) return fail(dbErrorMessage(error));
+  refresh(studentId);
+  return ok(undefined, charge ? "The admission fee will be billed on the next bill." : "The admission fee is not charged.");
+}
+
+export async function waiveAdmission(studentId: string, enrollmentId: string, why: string): Promise<ActionResult> {
+  const gate = await requireAdmin(true, "waive the admission fee");
+  if (!gate.ok) return gate.result;
+  if (badId(studentId, enrollmentId)) return fail("Invalid request.");
+  const parsed = reason.min(3, "Give a reason (at least 3 characters).").safeParse(why);
+  if (!parsed.success) return fail(parsed.error.issues[0].message, { reason: parsed.error.issues[0].message });
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("waive_admission", { p_enrollment_id: enrollmentId, p_reason: parsed.data });
+  if (error) return fail(dbErrorMessage(error));
+  refresh(studentId);
+  revalidatePath("/billing", "layout");
+  return ok(undefined, "Admission fee waived.");
+}
+
 const transportSchema = z
   .object({
     uses: z.boolean(),
     pickup_note: reason,
     free: z.boolean(),
     condition: z.string().trim().max(120),
+    fee: z.string().trim(),
     note: reason,
   })
   .superRefine((v, ctx) => {
     if (v.uses && v.free && !v.condition) {
       ctx.addIssue({ code: "custom", path: ["condition"], message: "Choose the condition for free transport." });
     }
+    if (v.uses && !v.free && v.fee !== "") {
+      const n = parseWon(v.fee);
+      if (n === null || n > 10_000_000) {
+        ctx.addIssue({ code: "custom", path: ["fee"], message: "Enter a whole number of won between 0 and 10,000,000." });
+      }
+    }
   });
 
 export async function setTransport(
   studentId: string,
-  input: { uses: boolean; pickup_note: string; free: boolean; condition: string; note: string },
+  input: { uses: boolean; pickup_note: string; free: boolean; condition: string; fee: string; note: string },
 ): Promise<ActionResult> {
   const gate = await requireAdmin();
   if (!gate.ok) return gate.result;
@@ -119,6 +157,7 @@ export async function setTransport(
   }
   const v = parsed.data;
   const free = v.uses && v.free;
+  const fee = v.uses && !free && v.fee !== "" ? parseWon(v.fee) : null;
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_transport", {
     p_id: studentId,
@@ -126,7 +165,8 @@ export async function setTransport(
     p_pickup_note: (v.uses ? v.pickup_note || null : null) as string,
     p_free: free,
     p_condition: (free ? v.condition : null) as string,
-    p_note: (free ? v.note || null : null) as string,
+    p_fee: fee as number,
+    p_note: (v.uses ? v.note || null : null) as string,
   });
   if (error) return fail(dbErrorMessage(error));
   refresh(studentId);
@@ -221,7 +261,7 @@ export async function addCourse(studentId: string, _prev: ActionResult | null, f
   if (!parsed.ok) return fail("Check the highlighted fields.", parsed.fieldErrors);
   const { error } = await supabase.rpc("add_enrollment", {
     p_student_id: studentId,
-    p: parsed.data as unknown as Json,
+    p: { ...parsed.data, charge_admission: formData.get("charge_admission") === "on" } as unknown as Json,
     p_start: formData.get("start_now") === "on",
   });
   if (error) return fail(dbErrorMessage(error));
@@ -368,6 +408,7 @@ export async function addStudent(_prev: ActionResult<AddedStudent> | null, formD
     agreed_fee: extras.data.agreed_fee,
     agreed_fee_fund: extras.data.agreed_fee === null ? null : extras.data.agreed_fee_fund,
     note: extras.data.note || null,
+    charge_admission: formData.get("charge_admission") === "on",
   };
   const { data, error } = await supabase.rpc("admin_add_student", { p: payload as unknown as Json });
   if (error) {

@@ -25,7 +25,7 @@ type DataTableProps<T> = {
 export function DataTable<T>({ columns, rows, rowKey, caption, empty, footer }: DataTableProps<T>) {
   return (
     <div className="overflow-hidden rounded-md border border-gray-200 bg-white shadow-sm">
-      <div className="overflow-x-auto">
+      <div className="relative overflow-x-auto">
         <table className="w-full border-collapse text-left text-body">
           <caption className="sr-only">{caption}</caption>
           <thead>

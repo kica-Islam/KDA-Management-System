@@ -151,15 +151,7 @@ function EditDetailsDialog({
 // ---------------------------------------------------------------------------
 // Existing student
 // ---------------------------------------------------------------------------
-export function ExistingStudentToggle({
-  studentId,
-  existing,
-  admissionDue,
-}: {
-  studentId: string;
-  existing: boolean;
-  admissionDue: boolean;
-}) {
+export function ExistingStudentToggle({ studentId, existing }: { studentId: string; existing: boolean }) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string>();
   const [pending, startTransition] = useTransition();
@@ -177,10 +169,8 @@ export function ExistingStudentToggle({
         title={next ? "Mark as an existing student?" : "Mark as a new student?"}
         body={
           next
-            ? admissionDue
-              ? "Existing students do not pay the one-time admission fee. The admission fee will not be billed."
-              : "The student is treated as already enrolled before this system."
-            : "New students pay the one-time admission fee on their first bill (unless they were already billed)."
+            ? "The student is marked as studying here before this system. The admission fee is set on each course, under Courses & Schedule."
+            : "The student is marked as new. The admission fee is set on each course, under Courses & Schedule."
         }
         confirmLabel={next ? "Mark as existing" : "Mark as new"}
         pending={pending}
@@ -203,11 +193,13 @@ export function ExistingStudentToggle({
 // ---------------------------------------------------------------------------
 export function AdmissionKit({
   studentId,
+  enrollmentId,
   booksGivenOn,
   bagGivenOn,
   includes,
 }: {
   studentId: string;
+  enrollmentId: string;
   booksGivenOn: string | null;
   bagGivenOn: string | null;
   includes: string[];
@@ -229,7 +221,7 @@ export function AdmissionKit({
     <div className="flex flex-col gap-3">
       <ul className="flex flex-col gap-2.5">
         {items.map((item) => {
-          const id = `kit-${item.key}`;
+          const id = `kit-${enrollmentId}-${item.key}`;
           return (
             <li key={item.key} className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
               <label htmlFor={id} className="flex min-h-11 min-w-40 cursor-pointer items-center gap-2.5 text-body text-gray-900 md:min-h-8">
@@ -269,7 +261,7 @@ export function AdmissionKit({
             pending={pending}
             onClick={() =>
               startTransition(async () => {
-                const result = await setAdmissionKit(studentId, books || null, bag || null);
+                const result = await setAdmissionKit(studentId, enrollmentId, books || null, bag || null);
                 if (!result.ok) return setError(result.error);
                 setError(undefined);
                 toast.success(result.message ?? "Saved.");
@@ -305,7 +297,7 @@ export function TransportEditor({
   conditions,
 }: {
   studentId: string;
-  value: { uses: boolean; pickup_note: string; free: boolean; condition: string; note: string };
+  value: { uses: boolean; pickup_note: string; free: boolean; condition: string; fee: string; note: string };
   conditions: string[];
 }) {
   const [open, setOpen] = useState(false);
@@ -344,7 +336,7 @@ export function TransportEditor({
         onClose={() => setOpen(false)}
         busy={pending}
         title="School transport"
-        description="Free transport is logged with its condition."
+        description="Free transport needs a condition. Paid transport uses this student's own monthly fee, from the next bill on. Changes are logged."
         footer={
           <>
             <Button variant="secondary" onClick={() => setOpen(false)} disabled={pending}>
@@ -387,8 +379,7 @@ export function TransportEditor({
                 Free transport
               </label>
               {form.free ? (
-                <>
-                  <Field id="transport-condition" label="Condition" required error={errors.condition}>
+                <Field id="transport-condition" label="Condition" required error={errors.condition}>
                     <Select
                       id="transport-condition"
                       value={form.condition}
@@ -403,19 +394,34 @@ export function TransportEditor({
                         </option>
                       ))}
                     </Select>
-                  </Field>
-                  <Field id="transport-note" label="Note" hint="Optional.">
-                    <Textarea
-                      id="transport-note"
-                      value={form.note}
-                      maxLength={500}
-                      onChange={(e) => setForm({ ...form, note: e.target.value })}
-                    />
-                  </Field>
-                </>
+                </Field>
               ) : (
-                <p className="text-small text-gray-600">Paid transport adds a transport line to each monthly bill.</p>
+                <Field
+                  id="transport-fee"
+                  label="Monthly transport fee (₩)"
+                  error={errors.fee}
+                  hint="Leave empty until it is agreed: the student is flagged 'Transport fee not set' and gets no transport line."
+                >
+                  <Input
+                    id="transport-fee"
+                    inputMode="numeric"
+                    value={form.fee}
+                    maxLength={12}
+                    invalid={Boolean(errors.fee)}
+                    onChange={(e) => setForm({ ...form, fee: e.target.value })}
+                    className="tabular"
+                    {...describedBy("transport-fee", errors.fee, true)}
+                  />
+                </Field>
               )}
+              <Field id="transport-note" label="Note" hint="Optional. Saved in the history with this change.">
+                <Textarea
+                  id="transport-note"
+                  value={form.note}
+                  maxLength={500}
+                  onChange={(e) => setForm({ ...form, note: e.target.value })}
+                />
+              </Field>
             </>
           ) : null}
           {error ? (

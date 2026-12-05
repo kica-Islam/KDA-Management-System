@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { hasBearer } from "@/lib/bearer";
 import { cleanupGuard } from "@/lib/guard";
 import { serverEnv } from "@/lib/env.server";
@@ -9,6 +10,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
  * public-form guard rows.
  */
 export async function GET(request: Request) {
+  // Never run at build time: this route needs the request and server secrets.
+  await connection();
   if (!hasBearer(request, serverEnv().CRON_SECRET)) {
     return Response.json({ ok: false, error: "Unauthorized" }, { status: 401 });
   }

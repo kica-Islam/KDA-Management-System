@@ -27,7 +27,7 @@ A rebuild of the IQU Registration WordPress plugin, adapted for a small in-perso
 ## Operating Context
 
 - Families enroll through one public form: one course per form (Qur'an, Islamic Studies, Language, Character, each with tracks). A second course means a second form on the same student profile.
-- Fees: ₩100,000 monthly tuition per course; a one-time ₩50,000 admission fee that includes free books and a school bag; school transport, free under special conditions. All editable in Settings.
+- Fees: ₩100,000 monthly tuition per course (two courses = ₩200,000); a ₩50,000 admission fee per new enrollment (new student, extra course, re-enrollment after leaving) that includes free books and a school bag; school transport, free under special conditions, otherwise a custom monthly fee per student. Tuition and admission fees are editable in Settings.
 - Payments arrive as cash, bank deposit or bank transfer and are recorded by an admin. Receipts go out by email or print.
 - Billing is monthly, Asia/Seoul time, Korean won with no decimals. A mid-month joiner pays the full month.
 - Notifications are in-app and email only. A nightly backup copies every table to a private Google Sheet.
@@ -41,7 +41,7 @@ A rebuild of the IQU Registration WordPress plugin, adapted for a small in-perso
 - No payment gateway of any kind. No Telegram, no Meta Pixel.
 - Never delete anyone who was ever billed; archive instead. Payments are never hard-deleted; edits and voids need a reason.
 - Terminology: course, track, enrollment, admission fee, admission kit (books + bag), transport, bill (monthly snapshot), payment method, scholarship coupon, Zakat, special discount, discount ledger, arrears / unpaid months, family billing, archive.
-- Open decisions (spec section 15, assumptions A–C): fee is per course (two courses = ₩200,000); admission fee charged once per student; paid-transport fee amount set later.
+- Fee decisions (spec 1.4, section 15): all confirmed; nothing is open.
 
 ## Brand Commitments
 

@@ -4,6 +4,10 @@
     {
       "path": "/api/cron/keep-alive",
       "schedule": "0 18 */2 * *"
+    },
+    {
+      "path": "/api/cron/billing",
+      "schedule": "10 15 * * *"
     }
   ]
 }

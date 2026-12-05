@@ -72,12 +72,11 @@ export type SubmitResult = ActionResult<Receipt> & { resetCaptcha?: boolean };
 const couponInput = z.object({
   course_id: z.uuid(),
   code: z.string().trim().min(3).max(40),
-  existing: z.boolean(),
 });
 
-export async function checkCoupon(courseId: string, code: string, existing: boolean): Promise<ActionResult<Quote>> {
+export async function checkCoupon(courseId: string, code: string): Promise<ActionResult<Quote>> {
   if (!guardReady()) return fail(UNAVAILABLE);
-  const parsed = couponInput.safeParse({ course_id: courseId, code, existing });
+  const parsed = couponInput.safeParse({ course_id: courseId, code });
   if (!parsed.success) return fail("Choose a course, then enter the coupon code.");
 
   const ipHash = hmac(`ip:${await clientIp()}`);
@@ -89,7 +88,6 @@ export async function checkCoupon(courseId: string, code: string, existing: bool
   const { data, error } = await createAdminClient().rpc("quote_enrollment", {
     p_course_id: parsed.data.course_id,
     p_coupon_code: parsed.data.code,
-    p_existing_student: parsed.data.existing,
   });
   if (error || !data) return fail("The coupon could not be checked. Please try again.");
   const quote = data as Record<string, unknown>;

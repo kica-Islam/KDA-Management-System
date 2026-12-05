@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { BACKUP_TABLES } from "@/lib/backup";
 import { hasBearer } from "@/lib/bearer";
 import { serverEnv } from "@/lib/env.server";
@@ -10,6 +11,8 @@ const PAGE = 1000;
  * Returns every row of every table in BACKUP_TABLES. Bearer BACKUP_TOKEN only.
  */
 export async function GET(request: Request) {
+  // Never run at build time: this route needs the request and server secrets.
+  await connection();
   if (!hasBearer(request, serverEnv().BACKUP_TOKEN)) {
     return Response.json({ ok: false, error: "Unauthorized" }, { status: 401 });
   }

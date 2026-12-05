@@ -56,6 +56,8 @@ function AddStudentRound({
   const [state, dispatch, pending] = useActionState(addStudent, null as ActionResult<AddedStudent> | null);
   const [transport, setTransport] = useState<"yes" | "no">("no");
   const [agreed, setAgreed] = useState("");
+  const [existing, setExisting] = useState<"yes" | "no">("yes");
+  const [chargeAdmission, setChargeAdmission] = useState(false);
   const errors = state && !state.ok ? (state.fieldErrors ?? {}) : {};
 
   if (state?.ok) {
@@ -103,10 +105,29 @@ function AddStudentRound({
               <YesNo
                 name="existing_student"
                 legend="Already a Darul-Arqam student?"
-                defaultValue="yes"
-                hint="Existing students do not pay the admission fee."
+                value={existing}
+                onChange={(v) => {
+                  setExisting(v);
+                  setChargeAdmission(v === "no");
+                }}
+                hint="Students who studied here before the system started usually do not pay the admission fee."
               />
             </div>
+            <label className="flex min-h-6 items-start gap-2.5 text-body text-gray-900">
+              <input
+                type="checkbox"
+                name="charge_admission"
+                checked={chargeAdmission}
+                onChange={(e) => setChargeAdmission(e.target.checked)}
+                className="mt-1 size-4 accent-primary-600"
+              />
+              <span>
+                Charge admission fee
+                <span className="block text-small text-gray-500">
+                  Added to this course&apos;s first bill. Includes books and a school bag.
+                </span>
+              </span>
+            </label>
             <ReferralFields strict={false} errors={errors} idPrefix="add-" />
           </div>
         </Section>

@@ -83,10 +83,10 @@ export function confirmationEmail(data: ConfirmationData, school: SchoolInfo) {
     ],
   ];
   if (data.admissionFee > 0) {
-    rows.push(["Admission fee (one time)", `${formatWon(data.admissionFee)}, includes ${data.admissionIncludes}`]);
+    rows.push(["Admission fee", `${formatWon(data.admissionFee)}, includes ${data.admissionIncludes}`]);
     rows.push(["First payment", formatWon(data.admissionFee + data.monthlyFee)]);
   }
-  if (data.transport) rows.push(["School transport", "Requested. The school will confirm."]);
+  if (data.transport) rows.push(["School transport", "Requested. Free under special conditions; otherwise the school will confirm the monthly fee."]);
   const outro = [
     "There is nothing to pay online. The school will tell you how and when to pay.",
     `Questions? Call ${school.phone}${school.email ? ` or reply to ${school.email}` : ""}.`,
@@ -110,5 +110,50 @@ export function adminNoticeEmail(data: AdminNoticeData, school: SchoolInfo) {
     subject: data.headline,
     html: layout(data.headline, intro, data.rows, outro, footer),
     text: asText(data.headline, intro, data.rows, outro, footer),
+  };
+}
+
+export type ReceiptEmailData = {
+  receiptNo: string;
+  kind: "payment" | "refund";
+  payerName: string;
+  paidOn: string;
+  method: string;
+  reference: string | null;
+  amount: number;
+  months: { label: string; allocated: number; balance: number }[];
+  outstanding: number;
+  receivedBy: string | null;
+  footerNote: string;
+};
+
+/** A payment receipt to the family (spec 8.8). Amounts come from the database. */
+export function receiptEmail(data: ReceiptEmailData, school: SchoolInfo) {
+  const refund = data.kind === "refund";
+  const title = refund ? `Refund ${data.receiptNo}` : `Receipt ${data.receiptNo}`;
+  const intro = refund
+    ? `Assalamu alaikum. This confirms a refund from ${school.name}.`
+    : `Assalamu alaikum. Thank you. ${school.name} received your payment. JazakAllahu khayran.`;
+  const rows: Row[] = [
+    [refund ? "Refund no." : "Receipt no.", data.receiptNo],
+    ["Date", data.paidOn],
+    ["Student", data.payerName],
+    ...data.months.map(
+      (m): Row => [m.label, `${formatWon(Math.abs(m.allocated))}${m.balance > 0 ? ` (still owed ${formatWon(m.balance)})` : ""}`],
+    ),
+    [refund ? "Amount refunded" : "Amount paid", formatWon(Math.abs(data.amount))],
+    ["Method", data.reference ? `${data.method} (${data.reference})` : data.method],
+  ];
+  if (!refund) rows.push(["Balance remaining", formatWon(data.outstanding)]);
+  if (data.receivedBy) rows.push([refund ? "Recorded by" : "Received by", data.receivedBy]);
+  const outro = [
+    ...(data.footerNote ? [data.footerNote] : []),
+    `Questions? Call ${school.phone}${school.email ? ` or reply to ${school.email}` : ""}.`,
+  ];
+  const footer = `${school.name}${school.website ? ` · ${school.website}` : ""}`;
+  return {
+    subject: `${title}: ${data.payerName}`,
+    html: layout(title, intro, rows, outro, footer),
+    text: asText(title, intro, rows, outro, footer),
   };
 }

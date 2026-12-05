@@ -47,7 +47,7 @@ export function AppShell({ topBarEnd, children }: { topBarEnd: ReactNode; childr
       {/* Desktop sidebar */}
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-30 hidden flex-col bg-primary-900 transition-[width] duration-200 ease-out lg:flex",
+          "fixed inset-y-0 left-0 z-30 hidden flex-col bg-primary-900 transition-[width] duration-200 ease-out lg:flex print:hidden",
           collapsed ? "w-[72px]" : "w-[248px]",
         )}
       >
@@ -107,8 +107,13 @@ export function AppShell({ topBarEnd, children }: { topBarEnd: ReactNode; childr
         </div>
       </dialog>
 
-      <div className={cn("flex min-h-dvh flex-col transition-[padding] duration-200 ease-out", collapsed ? "lg:pl-[72px]" : "lg:pl-[248px]")}>
-        <header className="sticky top-0 z-20 flex h-[60px] shrink-0 items-center gap-2 border-b border-gray-200 bg-white px-2 sm:px-4 lg:px-6">
+      <div
+        className={cn(
+          "flex min-h-dvh flex-col transition-[padding] duration-200 ease-out print:min-h-0 print:pl-0!",
+          collapsed ? "lg:pl-[72px]" : "lg:pl-[248px]",
+        )}
+      >
+        <header className="sticky top-0 z-20 flex h-[60px] shrink-0 items-center gap-2 border-b border-gray-200 bg-white px-2 sm:px-4 lg:px-6 print:hidden">
           <button
             type="button"
             onClick={() => setDrawerOpen(true)}
@@ -125,7 +130,7 @@ export function AppShell({ topBarEnd, children }: { topBarEnd: ReactNode; childr
           </p>
           <div className="flex items-center gap-1">{topBarEnd}</div>
         </header>
-        <main id="main" className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-5 md:py-6 lg:px-6">
+        <main id="main" className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-5 md:py-6 lg:px-6 print:max-w-none print:p-0">
           {children}
         </main>
       </div>

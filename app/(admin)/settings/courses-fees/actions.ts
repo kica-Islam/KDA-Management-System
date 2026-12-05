@@ -9,7 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 
 const schema = z
   .object({
-    fee_type: z.enum(["tuition", "admission", "transport"]),
+    fee_type: z.enum(["tuition", "admission"]),
     course_id: z.union([z.uuid(), z.literal("")]).transform((v) => (v === "" ? null : v)),
     amount: z
       .string()
@@ -40,7 +40,7 @@ export async function changeFee(_prev: ActionResult | null, formData: FormData):
   const supabase = await createClient();
   const { error } = await supabase.rpc("change_fee", {
     p_fee_type: parsed.data.fee_type,
-    // The generated type marks this non-null; the function accepts null for admission/transport.
+    // The generated type marks this non-null; the function accepts null for the admission fee.
     p_course_id: parsed.data.course_id as string,
     p_new_amount: parsed.data.amount,
     p_reason: parsed.data.reason,

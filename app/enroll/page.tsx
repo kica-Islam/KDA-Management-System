@@ -1,6 +1,7 @@
 import { CircleAlert, HandHeart, MapPin, Phone, TriangleAlert } from "lucide-react";
 import type { Metadata } from "next";
 import Image from "next/image";
+import { connection } from "next/server";
 import { loadPublicFormData } from "@/lib/courses";
 import { countryNames } from "@/lib/countries";
 import { publicEnv } from "@/lib/env";
@@ -14,7 +15,13 @@ export const metadata: Metadata = {
   robots: { index: true, follow: false },
 };
 
+/** Rendered per request (from cached data) instead of at build time; see connection() below. */
+export const instant = false;
+
 export default async function EnrollPage() {
+  // Wait for a visitor: the data needs the server key, so a build never reads the
+  // database. loadPublicFormData stays cached for hours at runtime.
+  await connection();
   const data = await loadPublicFormData();
   const org = data.organization;
   const siteKey = publicEnv.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
@@ -81,7 +88,7 @@ export default async function EnrollPage() {
               ))}
             </ul>
             <p className="border-t border-gray-200 px-4 py-3 text-small text-gray-600">
-              New students pay a one-time admission fee of {formatWon(data.admission.fee_this_month)}, which includes free{" "}
+              Each new course enrollment has an admission fee of {formatWon(data.admission.fee_this_month)}, which includes free{" "}
               {data.admission.includes.join(" and ").toLowerCase() || "books and a school bag"}.
             </p>
           </section>

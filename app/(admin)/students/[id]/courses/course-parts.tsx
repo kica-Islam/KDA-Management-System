@@ -111,6 +111,17 @@ function ScheduleDialog({
             </span>
           </label>
         ) : null}
+        {mode === "add" ? (
+          <label className="flex min-h-11 cursor-pointer items-start gap-2.5 text-body text-gray-900 md:min-h-8">
+            <input type="checkbox" name="charge_admission" defaultChecked className="mt-1 size-4 accent-primary-600" />
+            <span>
+              Charge admission fee
+              <span className="block text-small text-gray-500">
+                Each new course has its own admission fee (books and a school bag), on its first bill.
+              </span>
+            </span>
+          </label>
+        ) : null}
         <ErrorNote message={state && !state.ok && !state.fieldErrors ? state.error : undefined} />
       </form>
     </Dialog>

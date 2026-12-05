@@ -1,7 +1,10 @@
 /**
  * One-time setup: creates the first Super Admin.
  *
- *   node --env-file=.env.local scripts/create-super-admin.mts --email you@example.org --name "Full Name"
+ *   node --env-file=.env.development.local scripts/create-super-admin.mts --email you@example.org --name "Full Name"
+ *
+ * That is kda-dev. For the live project see docs/SETUP.md §3 (a temporary
+ * .env.live.local, deleted right after).
  *
  * Refuses to run when an active Super Admin already exists (add more from
  * Settings → Users & Roles). Prints a temporary password once; it must be
@@ -36,7 +39,7 @@ async function main() {
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const secretKey = process.env.SUPABASE_SECRET_KEY;
-  if (!url || !secretKey) fail("NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SECRET_KEY must be set (use --env-file=.env.local).");
+  if (!url || !secretKey) fail("NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SECRET_KEY must be set (use --env-file=.env.development.local).");
 
   const supabase = createClient(url, secretKey, {
     auth: { persistSession: false, autoRefreshToken: false },

@@ -1,9 +1,11 @@
 # KDA Management System — Feature Specification
 
-**Version:** 1.3 (fees, admission fee and transport added)
+**Version:** 1.4 (all fee rules confirmed)
 **Date:** 4 December 2026
 **Prepared for:** Darul-Arqam Islamic School & Culture Center (KICA)
 **Source material:** the IQU Registration System WordPress plugin (v3.7.22), the school's course flyer, and the owner's project brief.
+
+**Changes in 1.4 (4 Dec 2026):** ₩100,000 is per course (two courses = ₩200,000); the admission fee is charged for every new enrollment — a new student, a second course, or re-enrollment after leaving; transport outside the special conditions has a custom monthly fee set per student. The three assumptions of 1.3 are replaced by these decisions.
 
 **Changes in 1.3 (4 Dec 2026):** real fees set — monthly tuition ₩100,000 per course; one-time admission fee ₩50,000 that includes free books and a school bag; school transport, free under special conditions. Placeholder fees removed. The 1.2 decision "no admission fee" is replaced.
 
@@ -24,7 +26,7 @@ The new system rebuilds the features of the IQU Registration plugin with modern 
 | **[New]** | Not in the plugin. Needed because the brief asks for it (teachers, attendance, class routine). |
 | **[Dropped]** | Exists in the plugin but does not apply to Darul-Arqam. Listed so nothing is forgotten by accident. |
 
-All owner decisions, and three assumptions still to confirm, are listed in **Section 15 — Decisions**.
+All owner decisions are listed in **Section 15 — Decisions**.
 
 ---
 
@@ -72,9 +74,9 @@ The flyer lists four courses. Each course has its own sub-options (called **trac
 
 | Fee | Amount | Notes |
 |---|---|---|
-| Monthly tuition | **₩100,000 per course** | The same for all four courses at the start; each course's fee can be changed separately. |
-| Admission fee | **₩50,000, one time** | Includes **free books and a school bag**. Charged once per student, on the first monthly bill. |
-| School transport | Free under special conditions | See Section 8.11. |
+| Monthly tuition | **₩100,000 per course** | A student in two courses pays ₩200,000. Each course's fee can be changed separately. |
+| Admission fee | **₩50,000 per new enrollment** | Includes **free books and a school bag**. Charged for a new student, for each additional course, and again when a student who left re-enrolls. Billed on the first bill of that enrollment. |
+| School transport | Free under special conditions; otherwise a **custom monthly fee per student** | The admin enters the amount on the student's profile. See Section 8.11. |
 
 ## 3. Users and roles
 
@@ -143,9 +145,9 @@ Field list taken from the plugin's registration table and `IQU_Reg_Fields`, adap
 **Tuition summary block** **[Adapted]**
 
 - Monthly tuition of the chosen course (₩100,000).
-- **Admission fee ₩50,000 (one time) — includes free books and a school bag.** Shown only to new students; hidden when "Are you already a Darul-Arqam student?" = Yes.
+- **Admission fee ₩50,000 — includes free books and a school bag.** Charged for every new course enrollment, including a second course and re-enrollment after leaving. Not charged when an active student re-sends the form for the same course (that only updates the details).
 - "First payment" line: admission fee + first month (₩150,000 at the standard fees).
-- Transport: "Free under special conditions — the school will confirm" (no amount on the form).
+- Transport: "Free under special conditions; otherwise a monthly fee the school will confirm" (no amount on the form).
 - Discount shown with the regular fee struck through when a scholarship coupon is applied.
 - Scholarship coupon box: "Have a scholarship coupon code?" with Apply / Remove and instant validation.
 - Zakat declaration checkbox, shown only when a Zakat coupon is applied (must be ticked to submit).
@@ -216,8 +218,8 @@ Profile **tabs**:
 
 - Update status, with an optional admin note.
 - Mark as **existing student** (a student who was studying before the system started).
-- **Admission kit:** tick "Books given" and "Bag given" (with date) when the items are handed over.
-- **Transport:** set "Uses school transport" and, when the special conditions are met, "Free transport" with the condition noted (Section 8.11).
+- **Admission kit (per enrollment):** tick "Books given" and "Bag given" (with date) for each enrollment when the items are handed over.
+- **Transport:** set "Uses school transport"; then either mark "Free transport" with the condition met, or enter the student's **custom monthly transport fee** (Section 8.11).
 - **Agreed fee:** bill a monthly amount agreed with the family instead of the standard fee. A lower amount is stored as a discount, and the admin chooses which fund covers the reduction: **Zakat**, **Special discount** or **Not set**. Ticking "agreed fee" without an amount is an error (never ₩0 by accident).
 - **Apply / remove a scholarship coupon** (only coupons valid for the student's course are offered).
 - **Mark Left** with an end date; billing stops after that month.
@@ -231,14 +233,14 @@ Profile **tabs**:
 From `IQU_Reenroll`: when a public submission matches an existing student — **same student name** (case, spaces and punctuation ignored) **and same email** — no second student record is created.
 
 - **Same course** as an existing enrollment: that enrollment is updated (the plugin rule: same program updates the same record).
-- **Different course:** the form is enrolled as a **new enrollment** on the same student profile (status Pending, like any new application). The admins get a notification: **"[Student] enrolled in [new course]. Close the previous course [old course]?"** with two actions.
+- **Different course:** the form is enrolled as a **new enrollment** on the same student profile (status Pending, like any new application) and is charged the **admission fee**. The admins get a notification: **"[Student] enrolled in [new course]. Close the previous course [old course]?"** with two actions.
 - **Close previous course:** the old enrollment ends at the end of the current month, and billing for it stops then (plugin rule: billing always stops at the end of a month).
 - **Keep both:** the student continues both courses; the monthly bill then has one line per course.
 - The notification stays open until an admin chooses. Until then the old course keeps being billed, so nothing changes without an admin's decision.
 
 - The record keeps its ID and original registration date; the re-enrollment date is stored.
 - **Same course, still active:** only contact, guardian, date of birth and schedule answers are updated. Fee and billing are not touched.
-- **Same course, not active (Left, Cancelled, never billed):** the whole submission is applied, Left and the end date are cleared, the enrollment becomes an existing student's enrollment in **Pending review**.
+- **Same course, not active (Left, Cancelled, never billed):** the whole submission is applied, Left and the end date are cleared, the enrollment goes to **Pending review**, and the **admission fee is charged again** (re-enrollment after leaving).
 - Siblings (same email, different name) stay separate records.
 - An archived record that matches is restored.
 - Admins are notified either way.
@@ -340,8 +342,8 @@ At the start of each month (automatic job, day set in Settings → Billing), the
 |---|---|
 | Month | e.g. 2027-01 |
 | Course lines | Each course with its fee at the time the bill was created (snapshot). |
-| Admission fee line | First bill of a new student only: ₩50,000 (snapshot). |
-| Transport line | Only when the student uses transport and is not on free transport (see 8.11). |
+| Admission fee line | First bill of each new enrollment: ₩50,000 (snapshot). |
+| Transport line | The student's custom monthly transport fee, when they use transport and are not on free transport (see 8.11). |
 | Discount | Coupon, special discount or agreed-fee reduction, with its fund (Zakat / Special). |
 | Amount due | Fee − discount (never below ₩0). |
 | Paid | Sum of payments recorded for this month. |
@@ -352,7 +354,7 @@ Rules carried over from the plugin:
 
 - A bill, once created, is never recalculated. A later fee change affects only future months.
 - A student who joins mid-month pays the **full month** (owner decision). An admin can waive that month if needed (Section 8.4).
-- The admission fee is billed **once per student**, on the first bill after enrollment. It is not charged again for a second course, a re-enrollment or an existing student. An admin can waive it (Super Admin, with a reason).
+- The admission fee is billed **once per enrollment**, on the first bill of that enrollment: a new student, each additional course, and each re-enrollment after leaving. It is not charged when an active student re-sends the form for the same course, or for students who were studying before the system started (added manually or imported), unless the admin ticks "Charge admission fee". A Super Admin can waive it, with a reason.
 - No free first month (owner decision).
 - A student who left or stopped is never billed for later months.
 
@@ -432,14 +434,21 @@ From `IQU_Billing_Payments_Screen` — KPIs, charts and tables for one month and
 
 ### 8.11 Admission fee and transport **[New]**
 
-**Admission fee.** ₩50,000 one time, including free books and a school bag. It appears as its own line on the student's first bill and is paid like any other bill line (manual entry with method). The profile shows its status (Paid / Unpaid / Waived) and the admission-kit checklist (Books given, Bag given, with dates). Report: admission fees collected and kits still to hand over.
+**Admission fee.** ₩50,000 for every new enrollment, including free books and a school bag.
 
-**School transport.** Transport is **free under special conditions**.
+- Charged for: a new student; each additional course (second-course form); re-enrollment after Left or Cancelled.
+- Not charged for: an active student re-sending the form for the same course; students added manually or imported as existing students (unless the admin ticks "Charge admission fee").
+- Appears as its own line on the first bill of that enrollment and is paid like any other line (manual entry with method).
+- Each enrollment shows its admission status (Paid / Unpaid / Waived) and its own kit checklist (Books given, Bag given, with dates).
+- Report: admission fees collected and kits still to hand over.
+
+**School transport.** Transport is **free under special conditions**; otherwise the student pays a **custom monthly transport fee** that the admin sets for that student.
 
 - Each student has "Uses school transport" (Yes / No), pickup address and an optional pickup note.
-- An admin marks **Free transport** when the special conditions are met, choosing the condition from a list kept in Settings (e.g. distance, family situation, scholarship) and adding a note. Who approved it and when are logged.
-- Students who use transport but are not on free transport are billed the **monthly transport fee** set in Settings → Billing. Until a fee is set there (₩0), no transport line is added to any bill.
-- Transport list: every student using transport, address, free / paid, condition — printable for the driver (names and addresses only).
+- **Free transport:** an admin marks it when the special conditions are met, choosing the condition from a list kept in Settings (e.g. distance, family situation, scholarship) and adding a note. Who approved it and when are logged.
+- **Paid transport:** the admin enters the student's monthly transport amount (₩). Each change is logged and applies from the next bill; past bills are never changed.
+- A student who uses transport with neither free transport nor an amount set is flagged as "Transport fee not set" on the dashboard and the Student Billing list, and gets no transport line until it is set.
+- Transport list: every student using transport, address, free / paid, amount, condition — printable for the driver (names and addresses only).
 
 ## 9. Scholarships and discounts **[Plugin]**
 
@@ -486,7 +495,7 @@ All reports: month or date-range selector, on-screen table, **CSV / Excel export
 |---|---|---|
 | Students | Every billed student with fee, discount, family, status and dates. | [Plugin] |
 | Admission | Admission fees billed, paid, unpaid and waived; books and bags still to hand over. | [New] |
-| Transport | Students using transport, free vs. paid, condition, address. | [New] |
+| Transport | Students using transport, free vs. paid, monthly amount, condition, address. | [New] |
 | Payments | Every payment in the period, with method. | [Plugin] |
 | Collections by method | Totals and counts per payment method (Cash / Bank deposit / Bank transfer) for the period, and the payments behind each total. | [New] |
 | Reconciliation | Per family: expected vs. paid for the month. | [Plugin] |
@@ -593,7 +602,7 @@ Requested change from the plugin: the plugin showed its sections as a row of tab
 | Organization | Name, logo, address, phone, website, email, WhatsApp, Facebook/Messenger link, receipt footer text. |
 | Courses & Fees | Courses, tracks, monthly fee per course (₩100,000), admission fee (₩50,000) and its included items (books, bag), minimum classes per week per track, optional special-discount rules, fee history. |
 | Enrollment Form | Open / closed switch, intro text, scholarship callout text, success message, which optional fields are shown. |
-| Billing | Currency (KRW, ₩), bill-creation day, monthly transport fee (₩0 until set) and the list of free-transport conditions, payment methods list (default Cash, Bank deposit, Bank transfer), unpaid reminder days, receipt numbering format, family size limit. |
+| Billing | Currency (KRW, ₩), bill-creation day, the list of free-transport conditions, payment methods list (default Cash, Bank deposit, Bank transfer), unpaid reminder days, receipt numbering format, family size limit. |
 | Users & Roles | Invite admins, choose Super Admin or Admin, deactivate. (Teachers are not users.) |
 | Notifications | Which events send email or in-app, daily summary time, absence-alert threshold, birthday message text. |
 | Backup | Google Sheet link, last backup time and result, "Back up now" button. |
@@ -622,33 +631,25 @@ Requested change from the plugin: the plugin showed its sections as a row of tab
 
 ## 15. Decisions
 
-Owner decisions of 4 December 2026, followed by three assumptions to confirm.
+All owner decisions of 4 December 2026. Nothing is open.
 
 | # | Question | Decision |
 |---|---|---|
 | 1 | Several courses on one form, or one per form? | **One course per form.** |
 | 2 | Fee per course or per track? | **Per course.** |
-| 3 | Flat monthly fee or per-class rate? | **Fixed monthly amount per course: ₩100,000.** |
+| 3 | Flat monthly fee or per-class rate? | **Fixed monthly amount per course: ₩100,000.** Two courses = ₩200,000. |
 | 4 | Teacher access? | **None.** Teachers never log in. The Teachers section is an information record (joining date, salary, details). |
 | 5 | Telegram notifications? | **No.** In-app and email only. |
 | 6 | Currency? | **Korean won (₩).** |
 | 7 | A student submits a form for a second course? | **New enrollment** on the same profile; admins are notified to close the previous course (Close / Keep both). |
-| 8 | Admission fee? | **₩50,000 one time, includes free books and a school bag** (changed on 4 Dec 2026). |
+| 8 | Admission fee? | **₩50,000 per new enrollment, includes free books and a school bag** — also for a second course and for re-enrollment after leaving. |
 | 9 | First month free? | **No.** |
 | 10 | Sibling discount? | **None.** Discounts come only from scholarship coupons, special-discount rules and agreed fees. |
 | 11 | Joining mid-month? | **Full month's fee.** Admin can waive if needed. |
 | 12 | Gender and Address on the form? | **Yes** — Gender required, Address optional. |
 | 13 | Payment methods? | **Cash, Bank deposit, Bank transfer** — chosen on every manual payment entry to track where the money came from. |
 | 14 | Who sees teacher salaries? | **Super Admin only.** |
-| 15 | School transport? | **Free under special conditions.** Admin marks free transport with the condition. |
-
-**Assumptions to confirm** (used until the owner says otherwise):
-
-| # | Assumption |
-|---|---|
-| A | ₩100,000 is the monthly fee **for each course** (a student in two courses pays ₩200,000). |
-| B | The admission fee is charged once per student — not again for a second course or a re-enrollment. |
-| C | Students who use transport without meeting the special conditions pay a monthly transport fee; its amount is set later in Settings (₩0 until then). |
+| 15 | School transport? | **Free under special conditions; otherwise a custom monthly fee entered per student.** |
 
 ## 16. Technology and data
 
@@ -675,10 +676,10 @@ Keep-alive: a small scheduled job pings the database every few days so the free 
 | `teachers` | Teacher information records (no login): details, joining date, current salary, status. |
 | `teacher_salary_history` | Every salary change with effective date and who changed it. |
 | `families` | Guardian name, email, phone; groups siblings. |
-| `students` | All student fields (Section 4.2), status, created_via (website / admin / import), existing_student, agreed fee + fund, admission kit (books_given_at, bag_given_at), transport (uses_transport, free_transport, condition, approved_by), left_at, archived_at, reenrolled_at. |
+| `students` | All student fields (Section 4.2), status, created_via (website / admin / import), existing_student, agreed fee + fund, transport (uses_transport, free_transport, condition, approved_by, monthly_transport_fee), left_at, archived_at, reenrolled_at. |
 | `courses`, `tracks` | Course and track settings. |
 | `course_fee_history` | Every fee change with its start month. |
-| `enrollments` | Student × course × track, classes per week, preferred days/time, start and end month. |
+| `enrollments` | Student × course × track, classes per week, preferred days/time, start and end month, admission fee (due / paid / waived), admission kit (books_given_at, bag_given_at). |
 | `classes`, `class_slots`, `class_students`, `rooms` | Classes, weekly time slots, assignments, rooms. |
 | `attendance_sessions`, `attendance_records` | One session per class per date; one record per student. |
 | `monthly_bills`, `bill_lines` | One bill per student per month; lines of type course, admission or transport (amount snapshot). |

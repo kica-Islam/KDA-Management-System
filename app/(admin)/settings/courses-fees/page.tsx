@@ -10,7 +10,7 @@ import { ReadOnlyNote } from "@/components/ui/read-only-note";
 import { getCurrentAdmin } from "@/lib/auth";
 import { formatDateTime, formatMonthLong, formatWon, nextBillingMonth } from "@/lib/format";
 import { readPage, type SearchParams } from "@/lib/pagination";
-import { toAdmissionFee, toTransport } from "@/lib/settings";
+import { toAdmissionFee } from "@/lib/settings";
 import { createClient } from "@/lib/supabase/server";
 import { ChangeFeeButton } from "./change-fee-button";
 
@@ -36,7 +36,7 @@ export default function CoursesFeesPage({ searchParams }: PageProps<"/settings/c
       <SectionHeader
         sectionSlug="settings"
         title="Courses & Fees"
-        subtitle="Monthly tuition per course, the admission fee and transport. A change applies from the next month."
+        subtitle="Monthly tuition per course and the admission fee. A change applies from the next month. Transport fees are set per student."
       />
       <Suspense fallback={<div className="h-[480px] animate-pulse rounded-md bg-gray-100" />}>
         <CoursesFeesContent searchParams={searchParams} />
@@ -55,7 +55,7 @@ async function CoursesFeesContent({ searchParams }: { searchParams: Promise<Sear
       .select("id, code, name, monthly_fee, is_active, sort_order, tracks(id, name, min_classes_per_week, is_active, sort_order)")
       .order("sort_order")
       .order("sort_order", { referencedTable: "tracks" }),
-    supabase.from("settings").select("key, value").in("key", ["admission_fee", "transport"]),
+    supabase.from("settings").select("key, value").in("key", ["admission_fee"]),
     supabase
       .from("course_fee_history")
       .select("id, fee_type, course_id, old_amount, new_amount, effective_month, reason, changed_at, courses(name), profiles(full_name)")
@@ -67,7 +67,6 @@ async function CoursesFeesContent({ searchParams }: { searchParams: Promise<Sear
   const history = (historyRes.data ?? []) as HistoryRow[];
   const settings = new Map((settingsRes.data ?? []).map((s) => [s.key, s.value]));
   const admission = toAdmissionFee(settings.get("admission_fee"));
-  const transport = toTransport(settings.get("transport"));
 
   const nextMonth = nextBillingMonth();
   const effectiveLabel = formatMonthLong(nextMonth);
@@ -91,7 +90,7 @@ async function CoursesFeesContent({ searchParams }: { searchParams: Promise<Sear
       header: "Fee",
       cell: (h) => (
         <span className="font-medium text-gray-900">
-          {h.fee_type === "tuition" ? h.courses?.name ?? "Course" : h.fee_type === "admission" ? "Admission fee" : "Transport"}
+          {h.fee_type === "tuition" ? h.courses?.name ?? "Course" : h.fee_type === "admission" ? "Admission fee" : "Transport (old global fee)"}
         </span>
       ),
     },
@@ -185,38 +184,17 @@ async function CoursesFeesContent({ searchParams }: { searchParams: Promise<Sear
               <div className="min-w-0 flex-1">
                 <h3 className="text-h3 text-gray-900">Admission fee</h3>
                 <p className="mt-1 text-small text-gray-600">
-                  One time, on a new student&apos;s first bill. Includes{" "}
+                  For each new enrollment (a new student, each extra course and a re-enrollment), on its first bill. Includes{" "}
                   {admission.includes.length ? admission.includes.join(" and ").toLowerCase() : "nothing listed"}.
                 </p>
               </div>
               <div className="flex items-center justify-between gap-4 md:justify-end">
-                <FeeAmount label="one time" {...feeStatus("admission", null, admission.amount)} effectiveLabel={effectiveLabel} />
+                <FeeAmount label="per enrollment" {...feeStatus("admission", null, admission.amount)} effectiveLabel={effectiveLabel} />
                 {canEdit ? (
                   <ChangeFeeButton
                     feeType="admission"
                     feeLabel="Admission fee"
                     currentAmount={admission.amount}
-                    effectiveLabel={effectiveLabel}
-                  />
-                ) : null}
-              </div>
-            </li>
-            <li className="flex flex-col gap-3 px-4 py-4 md:flex-row md:items-center md:gap-6 md:px-5">
-              <div className="min-w-0 flex-1">
-                <h3 className="text-h3 text-gray-900">School transport</h3>
-                <p className="mt-1 text-small text-gray-600">
-                  {transport.monthly_fee === 0
-                    ? "Not set yet. Bills get no transport line while the fee is ₩0."
-                    : "Monthly, for students on paid transport. Free transport is set per student."}
-                </p>
-              </div>
-              <div className="flex items-center justify-between gap-4 md:justify-end">
-                <FeeAmount label="per month" {...feeStatus("transport", null, transport.monthly_fee)} effectiveLabel={effectiveLabel} />
-                {canEdit ? (
-                  <ChangeFeeButton
-                    feeType="transport"
-                    feeLabel="Transport monthly fee"
-                    currentAmount={transport.monthly_fee}
                     effectiveLabel={effectiveLabel}
                   />
                 ) : null}

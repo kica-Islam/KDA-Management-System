@@ -86,7 +86,8 @@ function EnrollRound({
   const standard = course?.fee_this_month ?? 0;
   const discount = applied?.discount ?? 0;
   const monthly = standard - discount;
-  const admission = existing === "yes" ? 0 : admissionFee;
+  // An estimate: the server decides (no fee when a current student re-sends the same course).
+  const admission = admissionFee;
   const zakat = applied?.coupon?.fund === "zakat";
 
   const onCourseChange = (id: string) => {
@@ -109,7 +110,7 @@ function EnrollRound({
       return;
     }
     startChecking(async () => {
-      const result = await checkCoupon(courseId, couponText.trim().toUpperCase(), existing === "yes");
+      const result = await checkCoupon(courseId, couponText.trim().toUpperCase());
       if (result.ok) setApplied(result.data);
       else setCouponError(result.error);
     });
@@ -211,15 +212,13 @@ function EnrollRound({
                 <span className="text-gray-500">Choose a course</span>
               )}
             </SummaryRow>
-            {existing !== "yes" ? (
-              <SummaryRow
-                label="Admission fee (one time)"
-                detail={`Includes free ${admissionIncludes.join(" and ").toLowerCase() || "books and a school bag"}.${existing === "" ? " New students only." : ""}`}
-              >
-                <span className="font-semibold text-gray-900">{formatWon(admissionFee)}</span>
-              </SummaryRow>
-            ) : null}
-            <SummaryRow label="School transport" detail="Free under special conditions. The school will confirm.">
+            <SummaryRow
+              label="Admission fee"
+              detail={`For each new course enrollment. Includes free ${admissionIncludes.join(" and ").toLowerCase() || "books and a school bag"}. Not charged when a current student re-sends the same course.`}
+            >
+              <span className="font-semibold text-gray-900">{formatWon(admissionFee)}</span>
+            </SummaryRow>
+            <SummaryRow label="School transport" detail="Free under special conditions; otherwise a monthly fee the school will confirm.">
               <span className="text-gray-600">—</span>
             </SummaryRow>
             <SummaryRow label="First payment" strong>
@@ -397,10 +396,10 @@ function Success({
     ["Monthly tuition", formatWon(receipt.monthlyFee)],
   ];
   if (receipt.admissionFee > 0) {
-    rows.push(["Admission fee (one time)", formatWon(receipt.admissionFee)]);
+    rows.push(["Admission fee", formatWon(receipt.admissionFee)]);
     rows.push(["First payment", formatWon(receipt.firstPayment)]);
   }
-  if (receipt.transport) rows.push(["School transport", "Requested; the school will confirm"]);
+  if (receipt.transport) rows.push(["School transport", "Requested. Free under special conditions; otherwise the school will confirm the monthly fee"]);
 
   return (
     <div className="flex flex-col gap-5 px-4 py-6 md:px-6 md:py-8">

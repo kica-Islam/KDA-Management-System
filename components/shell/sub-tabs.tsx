@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/lib/cn";
 import { findSection, tabHref } from "@/lib/nav";
 
-/** Section sub-tabs under the page header (spec 12.2). Scrolls sideways on small screens. */
+/** Section sub-tabs under the page header (spec 12.2). Scrolls sideways on small screens; wraps on large ones so no tab is hidden. */
 export function SubTabs({ sectionSlug }: { sectionSlug: string }) {
   const pathname = usePathname();
   const section = findSection(sectionSlug);
@@ -13,7 +13,7 @@ export function SubTabs({ sectionSlug }: { sectionSlug: string }) {
 
   return (
     <nav aria-label={`${section.label} pages`} className="-mx-4 no-scrollbar overflow-x-auto overflow-y-hidden border-b border-gray-200 px-4 lg:mx-0 lg:px-0">
-      <ul className="flex min-w-max gap-1">
+      <ul className="flex min-w-max gap-1 lg:min-w-0 lg:flex-wrap">
         {section.tabs.map((tab) => {
           const href = tabHref(section, tab);
           const active = pathname === href;
