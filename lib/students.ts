@@ -100,7 +100,7 @@ export function applyStudentFilters<Q>(query: Q, view: StudentView, f: StudentFi
 /** The list URL to return to from a profile or receipt: an in-app list only. */
 export function safeReturnPath(value: string | null | undefined, fallback = "/students"): string {
   if (!value) return fallback;
-  const allowed = ["/students", "/notifications", "/billing", "/scholarships", "/teachers", "/classes", "/attendance"].some((p) => value.startsWith(p));
+  const allowed = ["/students", "/notifications", "/billing", "/scholarships", "/teachers", "/classes", "/attendance", "/dashboard", "/search"].some((p) => value.startsWith(p));
   if (!allowed || value.startsWith("//") || value.includes("\\")) return fallback;
   return value.slice(0, 500);
 }

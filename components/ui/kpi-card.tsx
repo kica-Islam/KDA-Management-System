@@ -1,4 +1,5 @@
 import type { LucideIcon } from "lucide-react";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
@@ -13,6 +14,7 @@ export function KpiCard({
   detail,
   tone = "default",
   compact,
+  href,
 }: {
   icon: LucideIcon;
   label: string;
@@ -22,9 +24,11 @@ export function KpiCard({
   tone?: "default" | "alert";
   /** Smaller number, for KPI rows inside a tab. */
   compact?: boolean;
+  /** Makes the whole card a link to the screen behind the number. */
+  href?: string;
 }) {
-  return (
-    <div className="flex items-start gap-3 rounded-md border border-gray-200 bg-white p-4 shadow-sm">
+  const body = (
+    <>
       <span className="flex size-9 shrink-0 items-center justify-center rounded-sm bg-primary-100 text-primary-700">
         <Icon aria-hidden="true" className="size-5" />
       </span>
@@ -41,7 +45,15 @@ export function KpiCard({
         </p>
         {detail ? <p className="mt-0.5 text-small text-gray-500">{detail}</p> : null}
       </div>
-    </div>
+    </>
+  );
+  const box = "flex items-start gap-3 rounded-md border border-gray-200 bg-white p-4 shadow-sm";
+  return href ? (
+    <Link href={href} className={cn(box, "transition-colors hover:border-gray-300 hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600")}>
+      {body}
+    </Link>
+  ) : (
+    <div className={box}>{body}</div>
   );
 }
 

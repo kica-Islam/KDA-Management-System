@@ -8,7 +8,7 @@ import { currentMonth } from "@/lib/student-profile";
 import { createClient } from "@/lib/supabase/server";
 
 function cells(table: ReportTable): Cell[][] {
-  const rows = table.totals ? [...table.rows, table.totals] : table.rows;
+  const rows = table.totals && table.rows.length > 0 ? [...table.rows, table.totals] : table.rows;
   return rows.map((r) => table.columns.map((c) => cellText(c, r[c.key] ?? null)));
 }
 

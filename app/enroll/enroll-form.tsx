@@ -421,7 +421,7 @@ function Success({
           <h2 ref={heading} tabIndex={-1} className="text-h2 text-gray-900 outline-none">
             Application sent
           </h2>
-          <p className="mt-1 text-body text-gray-700">{message}</p>
+          <p className="mt-1 text-body whitespace-pre-line text-gray-700">{message}</p>
         </div>
       </div>
       <dl className="divide-y divide-gray-200 rounded-md border border-gray-200 text-body">

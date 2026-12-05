@@ -1,11 +1,14 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { billStatus } from "@/lib/billing";
+import { findCurrentAdmin } from "@/lib/auth";
+import { addMonths, billStatus } from "@/lib/billing";
 import { FUND_LABEL, ledgerTotals, loadAgreedWithoutFund, loadLedger, totalsByMonth } from "@/lib/discounts";
+import { REFERRALS } from "@/lib/enrollment";
 import { formatWon } from "@/lib/format";
-import { type MonthRange, monthEnd, rangeLabel } from "@/lib/period";
-import { statusMeta, type StudentStatus } from "@/lib/students";
+import { type MonthRange, monthEnd, monthsIn, rangeLabel } from "@/lib/period";
+import { CREATED_VIA, statusMeta, type StudentStatus } from "@/lib/students";
 import type { Database } from "@/lib/supabase/database.types";
+import { attendanceRate, EMPLOYMENT, emptyCounts, type MarkCounts, serviceLength } from "@/lib/teaching";
 
 type Client = SupabaseClient<Database>;
 
@@ -14,7 +17,7 @@ type Client = SupabaseClient<Database>;
 // tables. The page, the printable view and the CSV/Excel export all read it.
 // ---------------------------------------------------------------------------
 export type CellValue = string | number | boolean | null;
-export type ColumnKind = "text" | "won" | "int" | "month" | "date" | "bill_status" | "method" | "student";
+export type ColumnKind = "text" | "won" | "int" | "percent" | "month" | "date" | "bill_status" | "method" | "student";
 
 export type ReportColumn = { key: string; label: string; kind?: ColumnKind; width?: number };
 /** `_href` (optional) links the "student" column; `_muted` greys a row (voided payments). */
@@ -779,7 +782,422 @@ const discounts: ReportDef = {
   },
 };
 
-export const REPORTS: ReportDef[] = [students, admission, transport, payments, collections, reconciliation, outstanding, notSetUp, discounts];
+// ---------------------------------------------------------------------------
+// Phase 4: enrollment, attendance and teachers (spec 10)
+// ---------------------------------------------------------------------------
+const seoulDay = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZone: "Asia/Seoul" });
+const percent = (c: MarkCounts) => attendanceRate(c);
+const countBy = <T>(rows: T[], key: (r: T) => string) => {
+  const m = new Map<string, number>();
+  for (const r of rows) m.set(key(r), (m.get(key(r)) ?? 0) + 1);
+  return m;
+};
+
+const enrollment: ReportDef = {
+  slug: "enrollment",
+  title: "Enrollment",
+  subtitle: "Registrations in the period by month, course, track and referral source, new students against existing ones.",
+  defaultFrom: "year",
+  async load(supabase, range) {
+    const { data } = await supabase
+      .from("enrollments")
+      .select("id, student_id, created_at, created_via, courses(name, sort_order), tracks(name)")
+      .gte("created_at", `${range.from}T00:00:00+09:00`)
+      .lt("created_at", `${addMonths(range.to, 1)}T00:00:00+09:00`)
+      .order("created_at")
+      .limit(20000);
+    const enrollments = (data ?? []).map((e) => ({
+      ...e,
+      course: (e.courses as unknown as { name: string; sort_order: number } | null) ?? null,
+      track: (e.tracks as unknown as { name: string } | null)?.name ?? null,
+    }));
+    const ids = [...new Set(enrollments.map((e) => e.student_id))];
+    const [info, { data: firsts }, { data: extra }] = await Promise.all([
+      studentsById(supabase, ids),
+      ids.length
+        ? supabase.from("enrollments").select("id, student_id, created_at").in("student_id", ids).order("created_at").limit(20000)
+        : Promise.resolve({ data: [] as { id: string; student_id: string; created_at: string }[] }),
+      ids.length
+        ? supabase.from("students").select("id, referral, existing_student").in("id", ids)
+        : Promise.resolve({ data: [] as { id: string; referral: string | null; existing_student: boolean }[] }),
+    ]);
+    const firstOf = new Map<string, string>();
+    for (const e of firsts ?? []) if (!firstOf.has(e.student_id)) firstOf.set(e.student_id, e.id);
+    const more = new Map((extra ?? []).map((x) => [x.id, x]));
+    const referralLabel = (k: string | null | undefined) => (k ? (REFERRALS[k as keyof typeof REFERRALS] ?? k) : "Not given");
+
+    const rows = enrollments.map((e) => {
+      const s = info.get(e.student_id);
+      const x = more.get(e.student_id);
+      const isNew = firstOf.get(e.student_id) === e.id && !x?.existing_student;
+      return {
+        date: seoulDay(e.created_at),
+        no: s?.student_no ?? null,
+        student: s ? `${s.first_name} ${s.last_name}` : "",
+        course: e.course?.name ?? "No course",
+        track: e.track,
+        type: isNew ? "New student" : "Existing student",
+        via: CREATED_VIA[e.created_via],
+        referral: e.created_via === "website" ? referralLabel(x?.referral) : "",
+        status: s ? statusLabel(s) : "",
+        _href: studentHref(e.student_id, "courses"),
+        _sort: e.course?.sort_order ?? 999,
+      };
+    });
+    const isNew = (r: { type: string }) => r.type === "New student";
+    const web = rows.filter((r) => r.via === CREATED_VIA.website);
+
+    const byMonth: ReportRow[] = monthsIn(range).map((m) => {
+      const inMonth = rows.filter((r) => r.date.slice(0, 7) === m.slice(0, 7));
+      return {
+        month: m,
+        total: inMonth.length,
+        new: inMonth.filter(isNew).length,
+        existing: inMonth.filter((r) => !isNew(r)).length,
+        website: inMonth.filter((r) => r.via === CREATED_VIA.website).length,
+      };
+    });
+    const courseMap = new Map<string, { course: string; track: string; sort: number; total: number; new: number }>();
+    for (const r of rows) {
+      const key = `${r.course}|${r.track ?? ""}`;
+      const c = courseMap.get(key) ?? { course: r.course, track: r.track ?? "No track", sort: r._sort, total: 0, new: 0 };
+      c.total += 1;
+      if (isNew(r)) c.new += 1;
+      courseMap.set(key, c);
+    }
+    const byCourse: ReportRow[] = [...courseMap.values()]
+      .sort((a, b) => a.sort - b.sort || a.course.localeCompare(b.course) || a.track.localeCompare(b.track))
+      .map(({ course, track, total, new: n }) => ({ course, track, total, new: n, existing: total - n }));
+    const byReferral: ReportRow[] = [...countBy(web, (r) => r.referral)]
+      .map(([source, count]) => ({ source, count, share: web.length ? Math.round((count / web.length) * 100) : 0 }))
+      .sort((a, b) => b.count - a.count || a.source.localeCompare(b.source));
+
+    const newCount = rows.filter(isNew).length;
+    return {
+      kpis: [
+        { label: "Registrations", value: String(rows.length), detail: `${ids.length} students` },
+        { label: "New students", value: String(newCount) },
+        { label: "Existing students", value: String(rows.length - newCount), detail: "Another course, re-enrolled, added or imported" },
+        { label: "From the website", value: String(web.length) },
+      ],
+      tables: [
+        {
+          id: "by-month",
+          title: "By month",
+          empty: `No registrations in ${rangeLabel(range)}.`,
+          columns: [
+            { key: "month", label: "Month", kind: "month", width: 11 },
+            { key: "total", label: "Registrations", kind: "int", width: 13 },
+            { key: "new", label: "New students", kind: "int", width: 13 },
+            { key: "existing", label: "Existing students", kind: "int", width: 16 },
+            { key: "website", label: "From the website", kind: "int", width: 16 },
+          ],
+          rows: rows.length ? byMonth : [],
+          totals: { month: "Total", total: rows.length, new: newCount, existing: rows.length - newCount, website: web.length },
+        },
+        {
+          id: "by-course",
+          title: "By course and track",
+          empty: "No registrations.",
+          columns: [
+            { key: "course", label: "Course", width: 20 },
+            { key: "track", label: "Track", width: 18 },
+            { key: "total", label: "Registrations", kind: "int", width: 13 },
+            { key: "new", label: "New students", kind: "int", width: 13 },
+            { key: "existing", label: "Existing students", kind: "int", width: 16 },
+          ],
+          rows: byCourse,
+          totals: { course: "Total", total: rows.length, new: newCount, existing: rows.length - newCount },
+        },
+        {
+          id: "by-referral",
+          title: "Where website applicants heard about us",
+          description: "Only forms sent from the website ask this.",
+          empty: "No form came in from the website.",
+          columns: [
+            { key: "source", label: "Source", width: 20 },
+            { key: "count", label: "Registrations", kind: "int", width: 13 },
+            { key: "share", label: "Share", kind: "percent", width: 9 },
+          ],
+          rows: byReferral,
+          totals: { source: "Total", count: web.length },
+        },
+        {
+          id: "registrations",
+          title: "Every registration",
+          description: "One row per course form or course added, oldest first.",
+          paged: true,
+          empty: `No registrations in ${rangeLabel(range)}.`,
+          columns: [
+            { key: "date", label: "Date", kind: "date", width: 11 },
+            { key: "no", label: "ID", kind: "int", width: 8 },
+            { key: "student", label: "Student", kind: "student", width: 24 },
+            { key: "course", label: "Course", width: 18 },
+            { key: "track", label: "Track", width: 16 },
+            { key: "type", label: "New or existing", width: 16 },
+            { key: "via", label: "Came in", width: 15 },
+            { key: "referral", label: "Heard about us", width: 16 },
+            { key: "status", label: "Status", width: 12 },
+          ],
+          rows: rows.map((r) => {
+            const { _sort, ...row } = r;
+            void _sort;
+            return row;
+          }),
+        },
+      ],
+    };
+  },
+};
+
+type AttendanceMarkRow = {
+  session_id: string;
+  session_date: string;
+  class_id: string;
+  class_name: string;
+  course_name: string;
+  student_id: string;
+  student_no: number;
+  student_name: string | null;
+  mark: keyof MarkCounts;
+};
+
+function tally<K>(rows: AttendanceMarkRow[], key: (r: AttendanceMarkRow) => K) {
+  const m = new Map<K, { counts: MarkCounts; sessions: Set<string>; first: AttendanceMarkRow; classes: Set<string> }>();
+  for (const r of rows) {
+    const k = key(r);
+    const t = m.get(k) ?? { counts: emptyCounts(), sessions: new Set<string>(), first: r, classes: new Set<string>() };
+    t.counts[r.mark] += 1;
+    t.sessions.add(r.session_id);
+    t.classes.add(r.class_name);
+    m.set(k, t);
+  }
+  return m;
+}
+
+const markCols = (): ReportColumn[] => [
+  { key: "present", label: "Present", kind: "int", width: 9 },
+  { key: "absent", label: "Absent", kind: "int", width: 9 },
+  { key: "late", label: "Late", kind: "int", width: 8 },
+  { key: "excused", label: "Excused", kind: "int", width: 9 },
+  { key: "rate", label: "Attendance %", kind: "percent", width: 13 },
+];
+const markCells = (c: MarkCounts) => ({ ...c, rate: percent(c) });
+
+const attendance: ReportDef = {
+  slug: "attendance",
+  title: "Attendance",
+  subtitle: "Present, absent, late and excused marks by class, student and month, with the attendance rate.",
+  defaultFrom: "current",
+  async load(supabase, range) {
+    const { data } = await supabase
+      .from("attendance_records")
+      .select("session_id, session_date, class_id, class_name, course_name, student_id, student_no, student_name, mark")
+      .gte("session_date", range.from)
+      .lte("session_date", monthEnd(range.to))
+      .order("session_date")
+      .limit(50000);
+    const marks = (data ?? []) as AttendanceMarkRow[];
+    const all = emptyCounts();
+    for (const r of marks) all[r.mark] += 1;
+    const sessions = new Set(marks.map((r) => r.session_id)).size;
+
+    const byClass: ReportRow[] = [...tally(marks, (r) => r.class_id)]
+      .map(([, t]) => ({ class: t.first.class_name, course: t.first.course_name, sessions: t.sessions.size, ...markCells(t.counts) }))
+      .sort((a, b) => a.class.localeCompare(b.class));
+    const byMonth: ReportRow[] = [...tally(marks, (r) => r.session_date.slice(0, 7))]
+      .map(([m, t]) => ({ month: `${m}-01`, sessions: t.sessions.size, ...markCells(t.counts) }))
+      .sort((a, b) => a.month.localeCompare(b.month));
+    const byStudent: ReportRow[] = [...tally(marks, (r) => r.student_id)]
+      .map(([id, t]) => ({
+        no: t.first.student_no,
+        student: t.first.student_name ?? "",
+        classes: [...t.classes].sort().join(", "),
+        ...markCells(t.counts),
+        _href: studentHref(id, "attendance"),
+      }))
+      .sort((a, b) => (a.rate ?? 101) - (b.rate ?? 101) || a.student.localeCompare(b.student));
+    const rate = percent(all);
+    const empty = `No attendance was taken in ${rangeLabel(range)}.`;
+    const totals = { sessions, ...markCells(all) };
+    return {
+      kpis: [
+        { label: "Attendance rate", value: rate === null ? "—" : `${rate}%`, detail: "(Present + Late) ÷ marks without Excused" },
+        { label: "Classes taken", value: String(sessions), detail: `${marks.length} marks` },
+        { label: "Absent marks", value: String(all.absent), alert: all.absent > 0 },
+        { label: "Students marked", value: String(byStudent.length) },
+      ],
+      tables: [
+        {
+          id: "by-class",
+          title: "By class",
+          empty,
+          columns: [
+            { key: "class", label: "Class", width: 22 },
+            { key: "course", label: "Course", width: 18 },
+            { key: "sessions", label: "Classes taken", kind: "int", width: 13 },
+            ...markCols(),
+          ],
+          rows: byClass,
+          totals: { class: "Total", ...totals },
+        },
+        {
+          id: "by-month",
+          title: "By month",
+          empty,
+          columns: [{ key: "month", label: "Month", kind: "month", width: 11 }, { key: "sessions", label: "Classes taken", kind: "int", width: 13 }, ...markCols()],
+          rows: byMonth,
+          totals: { month: "Total", ...totals },
+        },
+        {
+          id: "by-student",
+          title: "By student",
+          description: "Lowest attendance first.",
+          paged: true,
+          empty,
+          columns: [
+            { key: "no", label: "ID", kind: "int", width: 8 },
+            { key: "student", label: "Student", kind: "student", width: 24 },
+            { key: "classes", label: "Classes", width: 28 },
+            ...markCols(),
+          ],
+          rows: byStudent,
+          totals: { student: "Total", ...markCells(all) },
+        },
+      ],
+    };
+  },
+};
+
+const teachers: ReportDef = {
+  slug: "teachers",
+  title: "Teachers",
+  subtitle: "Every teacher with joining date, length of service, classes and students. Salaries are shown to Super Admins only.",
+  defaultFrom: "current",
+  snapshot: true,
+  async load(supabase) {
+    const admin = await findCurrentAdmin();
+    const showSalary = Boolean(admin?.isSuperAdmin);
+    const [{ data: list }, { data: history }] = await Promise.all([
+      supabase
+        .from("teacher_list")
+        .select("id, full_name, status, employment_type, courses_label, joined_on, left_on, class_count, student_count, salary, salary_since")
+        .order("status")
+        .order("first_name")
+        .limit(1000),
+      showSalary
+        ? supabase.from("teacher_salaries").select("id, teacher_id, amount, effective_from, reason").order("effective_from").order("id").limit(5000)
+        : Promise.resolve({ data: [] as { id: number; teacher_id: string; amount: number; effective_from: string; reason: string | null }[] }),
+    ]);
+    const today = seoulDay(new Date().toISOString());
+    const teachersList = list ?? [];
+    const name = new Map(teachersList.map((t) => [t.id, t.full_name ?? ""]));
+    const active = teachersList.filter((t) => t.status === "active");
+
+    const rows: ReportRow[] = teachersList.map((t) => ({
+      teacher: t.full_name ?? "",
+      status: t.status === "active" ? "Active" : "Inactive",
+      type: EMPLOYMENT[t.employment_type],
+      courses: t.courses_label,
+      joined: t.joined_on,
+      left: t.left_on,
+      service: serviceLength(t.joined_on, t.left_on ?? today),
+      classes: t.class_count ?? 0,
+      students: t.student_count ?? 0,
+      ...(showSalary ? { salary: t.salary, since: t.salary_since } : {}),
+      _href: `/teachers/${t.id}`,
+    }));
+
+    const previous = new Map<string, number>();
+    const changes: ReportRow[] = [];
+    for (const h of history ?? []) {
+      const before = previous.get(h.teacher_id);
+      changes.push({
+        teacher: name.get(h.teacher_id) ?? "",
+        from: h.effective_from,
+        amount: h.amount,
+        before: before ?? null,
+        change: before === undefined ? null : h.amount - before,
+        reason: h.reason,
+        _href: `/teachers/${h.teacher_id}`,
+      });
+      previous.set(h.teacher_id, h.amount);
+    }
+    changes.sort((a, b) => String(b.from).localeCompare(String(a.from)) || String(a.teacher).localeCompare(String(b.teacher)));
+
+    const payroll = sum(active, (t) => t.salary ?? 0);
+    const tables: ReportTable[] = [
+      {
+        id: "teachers",
+        title: "Teachers",
+        description: "Classes and students count active classes only.",
+        paged: true,
+        empty: "No teachers yet. Add them under Teachers.",
+        columns: [
+          { key: "teacher", label: "Teacher", kind: "student", width: 22 },
+          { key: "status", label: "Status", width: 10 },
+          { key: "type", label: "Type", width: 11 },
+          { key: "courses", label: "Courses", width: 26 },
+          { key: "joined", label: "Joined", kind: "date", width: 11 },
+          { key: "left", label: "Left", kind: "date", width: 11 },
+          { key: "service", label: "Service", width: 18 },
+          { key: "classes", label: "Classes", kind: "int", width: 9 },
+          { key: "students", label: "Students", kind: "int", width: 9 },
+          ...(showSalary
+            ? ([
+                { key: "salary", label: "Monthly salary", kind: "won", width: 14 },
+                { key: "since", label: "Since", kind: "date", width: 11 },
+              ] satisfies ReportColumn[])
+            : []),
+        ],
+        rows,
+      },
+    ];
+    if (showSalary) {
+      tables.push({
+        id: "salary-changes",
+        title: "Salary changes",
+        description: "Newest first. The first row for each teacher is the starting salary.",
+        empty: "No salary has been recorded.",
+        columns: [
+          { key: "teacher", label: "Teacher", kind: "student", width: 22 },
+          { key: "from", label: "From", kind: "date", width: 11 },
+          { key: "before", label: "Before", kind: "won", width: 13 },
+          { key: "amount", label: "Salary", kind: "won", width: 13 },
+          { key: "change", label: "Change", kind: "won", width: 13 },
+          { key: "reason", label: "Reason", width: 30 },
+        ],
+        rows: changes,
+      });
+    }
+    return {
+      kpis: [
+        { label: "Active teachers", value: String(active.length), detail: `${teachersList.length - active.length} inactive` },
+        { label: "Classes taught", value: String(sum(active, (t) => t.class_count ?? 0)) },
+        { label: "Students in classes", value: String(sum(active, (t) => t.student_count ?? 0)), detail: "Counted once per teacher" },
+        showSalary
+          ? { label: "Monthly salaries", value: won(payroll), detail: "Active teachers" }
+          : { label: "Full-time teachers", value: String(active.filter((t) => t.employment_type === "full_time").length) },
+      ],
+      tables,
+    };
+  },
+};
+
+export const REPORTS: ReportDef[] = [
+  students,
+  admission,
+  transport,
+  payments,
+  collections,
+  reconciliation,
+  outstanding,
+  notSetUp,
+  discounts,
+  enrollment,
+  attendance,
+  teachers,
+];
 
 export function findReport(slug: string): ReportDef | undefined {
   return REPORTS.find((r) => r.slug === slug);
@@ -789,6 +1207,7 @@ export function findReport(slug: string): ReportDef | undefined {
 export function cellText(col: ReportColumn, v: CellValue): string | number | null {
   if (v === null || v === undefined || v === "") return null;
   if (col.kind === "bill_status") return billStatus(String(v)).label;
+  if (col.kind === "percent" && typeof v === "number") return v;
   if (col.kind === "month" && typeof v === "string" && /^\d{4}-\d{2}/.test(v)) return v.slice(0, 7);
   return typeof v === "boolean" ? (v ? "Yes" : "No") : v;
 }

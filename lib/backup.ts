@@ -36,4 +36,6 @@ export const BACKUP_TABLES: readonly { name: string; orderBy: string; thenBy?: s
   { name: "class_students", orderBy: "created_at", thenBy: "id" },
   { name: "attendance_sessions", orderBy: "session_date", thenBy: "id" },
   { name: "attendance_marks", orderBy: "session_id", thenBy: "student_id" },
+  // Phase 4b: alerts the evening job already raised
+  { name: "job_alerts", orderBy: "key" },
 ];

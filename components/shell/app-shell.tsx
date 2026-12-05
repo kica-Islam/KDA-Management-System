@@ -163,7 +163,9 @@ function Brand({ collapsed }: { collapsed: boolean }) {
 }
 
 function Breadcrumb() {
-  const { section, tab } = locate(usePathname());
+  const pathname = usePathname();
+  const { section, tab } = locate(pathname);
+  if (pathname === "/search") return <span className="font-medium text-gray-900">Search</span>;
   if (!section) return null;
   return (
     <>

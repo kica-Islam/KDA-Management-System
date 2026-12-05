@@ -163,3 +163,52 @@ function report_(config, payload) {
     muteHttpExceptions: true,
   });
 }
+
+/**
+ * "Back up now" from Settings → Backup. Deploy this script as a web app
+ * (Deploy → New deployment → Web app, Execute as: Me, Who has access: Anyone)
+ * and put its address in BACKUP_TRIGGER_URL in Vercel. The app posts
+ * {"token": BACKUP_TOKEN}; anything else is refused. Web apps cannot read
+ * request headers, so the token travels in the body (over HTTPS).
+ */
+function doPost(e) {
+  var config;
+  try {
+    config = getConfig_();
+  } catch (error) {
+    return json_({ ok: false, error: 'not_configured' });
+  }
+  var body = {};
+  try {
+    body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+  } catch (ignored) {
+    body = {};
+  }
+  if (!sameText_(String(body.token || ''), config.token)) {
+    return json_({ ok: false, error: 'unauthorized' });
+  }
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(1000)) {
+    return json_({ ok: false, error: 'busy' });
+  }
+  try {
+    runBackup();
+    return json_({ ok: true });
+  } catch (error) {
+    return json_({ ok: false, error: 'failed', message: String((error && error.message) || error).slice(0, 300) });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function json_(value) {
+  return ContentService.createTextOutput(JSON.stringify(value)).setMimeType(ContentService.MimeType.JSON);
+}
+
+/** Compares two strings without stopping at the first difference. */
+function sameText_(a, b) {
+  if (a.length !== b.length) return false;
+  var diff = 0;
+  for (var i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}

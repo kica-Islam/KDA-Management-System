@@ -67,12 +67,21 @@ Running `installNightlyTrigger` again is safe; it replaces the old trigger. `rem
 
 ## Back up now
 
-Open the Sheet → **Extensions → Apps Script** → choose `runBackup` → **Run**. A "Back up now" button in **Settings → Backup** comes in a later phase.
+From the script editor: open the Sheet → **Extensions → Apps Script** → choose `runBackup` → **Run**.
+
+From the app (**Settings → Backup → Back up now**, Super Admins), once:
+
+1. In the script editor, click **Deploy → New deployment**. Choose the type **Web app**.
+2. Set **Execute as: Me** and **Who has access: Anyone**, then **Deploy**. The address works only with the backup token, which the app sends in the request.
+3. Copy the **Web app URL** (it ends in `/exec`).
+4. In Vercel → **Settings → Environment Variables**, add `BACKUP_TRIGGER_URL` for **Production** with that address, and redeploy.
+
+After you change `Code.gs` later, use **Deploy → Manage deployments → Edit → Version: New version** so the web app runs the new code; the address stays the same.
 
 ## Good to know
 
 - **Each run replaces the tabs.** To get an older copy, use **File → Version history → See version history** in the Sheet. Google keeps those versions.
-- **When a run fails**, Google emails the script owner, the `_log` tab records the error, and the app stores the last result for **Settings → Backup**.
+- **When a run fails**, Google emails the script owner, the `_log` tab records the error, and the app stores the last result for **Settings → Backup**. Super Admins also get an in-app notification and an email (switch it in **Settings → Notifications**).
 - **Formulas cannot sneak in.** Any text starting with `=`, `+`, `-` or `@` is saved with a leading `'`, so the Sheet never runs it.
 - **New tables** are added to the backup in `lib/backup.ts` in the app. The script picks them up automatically.
 - **To rotate the token**, change `BACKUP_TOKEN` in Vercel, redeploy, then update the Script Property.

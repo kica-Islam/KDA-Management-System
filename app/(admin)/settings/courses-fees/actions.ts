@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath, revalidateTag } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { z } from "zod";
 import { type ActionResult, dbErrorMessage, fail, ok, zodFieldErrors } from "@/lib/action-result";
 import { findCurrentAdmin } from "@/lib/auth";
@@ -52,6 +52,6 @@ export async function changeFee(_prev: ActionResult | null, formData: FormData):
   }
 
   revalidatePath("/settings/courses-fees");
-  revalidateTag(ENROLL_FORM_TAG, "max");
+  updateTag(ENROLL_FORM_TAG);
   return ok(undefined, "Fee changed.");
 }

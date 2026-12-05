@@ -37,8 +37,8 @@ export function ChartCard({
   const id = useId();
   return (
     <section aria-labelledby={`${id}-title`} className="flex flex-col rounded-md border border-gray-200 bg-white shadow-sm">
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-gray-200 px-4 py-3 md:px-5">
-        <div className="min-w-0">
+      <div className="flex items-start justify-between gap-3 border-b border-gray-200 px-4 py-3 md:px-5">
+        <div className="min-w-0 flex-1">
           <h2 id={`${id}-title`} className="text-h3 text-gray-900">
             {title}
           </h2>
@@ -48,7 +48,7 @@ export function ChartCard({
           type="button"
           onClick={() => setAsTable((v) => !v)}
           aria-pressed={asTable}
-          className="inline-flex h-11 items-center gap-1.5 rounded-sm px-2.5 text-body text-gray-700 hover:bg-gray-100 md:h-8"
+          className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-sm px-2.5 text-body whitespace-nowrap text-gray-700 hover:bg-gray-100 md:h-8"
         >
           {asTable ? <BarChart3 aria-hidden="true" className="size-4" /> : <Table2 aria-hidden="true" className="size-4" />}
           {asTable ? "View as chart" : "View as table"}
@@ -99,7 +99,9 @@ export function ChartCard({
   );
 }
 
-function niceMax(value: number): number {
+function niceMax(value: number, unit: ChartUnit = "won"): number {
+  // Whole counts get whole ticks (0, 1, 2, 3, 4 at least).
+  if (unit === "count") return value <= 4 ? 4 : Math.ceil(value / 4) * 4;
   if (value <= 0) return 1;
   const pow = 10 ** Math.floor(Math.log10(value));
   const n = value / pow;
@@ -126,11 +128,14 @@ export function GroupedBarChart({
   series,
   unit,
   height = 220,
+  label,
 }: {
   categories: string[];
   series: { name: string; values: number[] }[];
   unit: ChartUnit;
   height?: number;
+  /** What the chart shows, for screen readers. Defaults to "<series> by month". */
+  label?: string;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(640);
@@ -141,11 +146,12 @@ export function GroupedBarChart({
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
-  const colored = series.map((s, i) => ({ ...s, color: CHART_COLORS[i % CHART_COLORS.length] }));
-  const pad = { top: 8, right: 8, bottom: 26, left: 52 };
+  // One series needs no identity colour: it takes the brand colour, like the bar lists.
+  const colored = series.map((s, i) => ({ ...s, color: series.length === 1 ? SINGLE_SERIES : CHART_COLORS[i % CHART_COLORS.length] }));
+  const pad = { top: 8, right: 8, bottom: 26, left: unit === "count" ? 32 : 52 };
   const plotW = width - pad.left - pad.right;
   const plotH = height - pad.top - pad.bottom;
-  const max = niceMax(Math.max(0, ...series.flatMap((s) => s.values)));
+  const max = niceMax(Math.max(0, ...series.flatMap((s) => s.values)), unit);
   const ticks = [0, 0.25, 0.5, 0.75, 1].map((t) => t * max);
   const group = plotW / Math.max(1, categories.length);
   const gap = 2;
@@ -166,12 +172,12 @@ export function GroupedBarChart({
           ))}
         </ul>
       ) : null}
-      <svg viewBox={`0 0 ${width} ${height}`} width={width} height={height} className="block max-w-full" role="img" aria-label={`${series.map((s) => s.name).join(" and ")} by month. Use View as table for the numbers.`}>
+      <svg viewBox={`0 0 ${width} ${height}`} width={width} height={height} className="block max-w-full" role="img" aria-label={`${label ?? `${series.map((s) => s.name).join(" and ")} by month`}. Use View as table for the numbers.`}>
         {ticks.map((t) => (
           <g key={t}>
             <line x1={pad.left} x2={width - pad.right} y1={y(t)} y2={y(t)} stroke="#e5e7eb" strokeWidth={1} />
             <text x={pad.left - 6} y={y(t)} textAnchor="end" dominantBaseline="middle" fontSize={12} fill="#6b7280">
-              {compactWon(t)}
+              {unit === "won" ? compactWon(t) : t.toLocaleString("en-US")}
             </text>
           </g>
         ))}

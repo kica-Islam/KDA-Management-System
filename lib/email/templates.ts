@@ -159,3 +159,71 @@ export function receiptEmail(data: ReceiptEmailData, school: SchoolInfo) {
     text: asText(title, intro, rows, outro, footer),
   };
 }
+
+/** A short note to the admins (evening job, backup). Rows carry the details. */
+export function adminAlertEmail(data: { title: string; intro: string; rows: Row[]; link: string | null }, school: SchoolInfo) {
+  const outro = data.link ? [`Open in the app: ${data.link}`] : [];
+  const footer = `${school.name} · KDA Management System`;
+  return {
+    subject: data.title,
+    html: layout(data.title, data.intro, data.rows, outro, footer),
+    text: asText(data.title, data.intro, data.rows, outro, footer),
+  };
+}
+
+export type DailySummaryData = {
+  date: string;
+  quiet: boolean;
+  new24h: number;
+  newMonth: number;
+  awaitingReview: number;
+  paymentsToday: number;
+  collectedToday: number;
+  collectedMonth: number;
+  outstanding: number;
+  attendanceMissing: number;
+  absenceAlerts: number;
+  unpaidAlerts: number;
+};
+
+/** The daily summary (spec 11.2): counts only, never names or contact details. */
+export function dailySummaryEmail(data: DailySummaryData, school: SchoolInfo, link: string | null) {
+  const title = `Daily summary · ${data.date}`;
+  const intro = data.quiet ? "A quiet day — nothing came in." : "Here is today at a glance.";
+  const rows: Row[] = [
+    ["New registrations (24 hours)", String(data.new24h)],
+    ["Registrations this month", String(data.newMonth)],
+    ["Awaiting review", String(data.awaitingReview)],
+    ["Payments today", `${data.paymentsToday} · ${formatWon(data.collectedToday)}`],
+    ["Collected this month", formatWon(data.collectedMonth)],
+    ["Outstanding", formatWon(data.outstanding)],
+    ["Classes without attendance today", String(data.attendanceMissing)],
+    ["New absence alerts", String(data.absenceAlerts)],
+    ["Months newly overdue", String(data.unpaidAlerts)],
+  ];
+  return adminAlertEmail({ title, intro, rows, link }, school);
+}
+
+/** Optional reminder to a family about an unpaid month (spec 11.2). */
+export function unpaidReminderEmail(
+  data: { studentName: string; guardian: string | null; month: string; balance: number },
+  school: SchoolInfo,
+) {
+  const title = `Fee reminder: ${data.month}`;
+  const intro = `Assalamu alaikum${data.guardian ? ` ${data.guardian}` : ""}. This is a gentle reminder that the fee for ${data.month} is not fully paid yet.`;
+  const rows: Row[] = [
+    ["Student", data.studentName],
+    ["Month", data.month],
+    ["Still to pay", formatWon(data.balance)],
+  ];
+  const outro = [
+    "You can pay in cash at the school or by bank transfer. If you have already paid, please ignore this message, and thank you.",
+    `Questions? Call ${school.phone}${school.email ? ` or reply to ${school.email}` : ""}. JazakAllahu khayran.`,
+  ];
+  const footer = `${school.name}${school.website ? ` · ${school.website}` : ""}`;
+  return {
+    subject: `${title} · ${data.studentName}`,
+    html: layout(title, intro, rows, outro, footer),
+    text: asText(title, intro, rows, outro, footer),
+  };
+}

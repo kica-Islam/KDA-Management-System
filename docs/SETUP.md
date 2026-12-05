@@ -31,13 +31,15 @@ Leave **Development** empty: local work reads `.env.development.local` (§8).
 | `SUBMISSION_HASH_SECRET` | Make one (below) | Make a **different** one | No |
 | `CRON_SECRET` | Make one (below) | **Not set** | No |
 | `BACKUP_TOKEN` | Make one (below) | **Not set** | No |
+| `BACKUP_TRIGGER_URL` | Optional: the backup script's web-app URL, ending in `/exec` (`scripts/backup/README.md`, "Back up now"). Without it the Settings → Backup button explains how to set it up | **Not set** | No |
 | `RESEND_API_KEY` | Resend (step 7). Optional: without it emails are only logged | **Not set** | No |
 | `EMAIL_FROM` | Sender on the verified domain, e.g. `Darul-Arqam <noreply@kicaislam.org>` (step 7) | **Not set** | No |
 | `APP_URL` | `https://kda.kicaislam.org` (links in admin emails) | **Not set** | No |
 
-Why the last five stay Production-only:
+Why the last six stay Production-only:
 - Without `CRON_SECRET` the cron routes answer 401. Vercel runs cron jobs on production only.
 - Without `BACKUP_TOKEN` the backup routes answer 401, so a preview can never export data.
+- `BACKUP_TRIGGER_URL` would let a preview start the live backup script, so it is never set there.
 - Without `RESEND_API_KEY` and `EMAIL_FROM` a preview writes emails to its log and never emails a family.
 - `APP_URL` only builds links inside those emails.
 
@@ -138,7 +140,7 @@ Vercel builds every push through its Git integration. `main` goes to production;
    - **kda-dev:** **Site URL** = `http://localhost:3100` (the local dev server, §8). Leave the Redirect URLs empty; preview addresses do not need adding.
 
    Admins sign in with email and password on the server, so sign-in does not use these settings. The app has no magic links, password-reset links or social sign-in. They only make sure any email Supabase itself sends links to the right site and never to `localhost`.
-7. **Settings → Cron Jobs**: after the first production deploy, check `/api/cron/keep-alive` and `/api/cron/billing` are listed (they run on production only). On Hobby a job runs once a day at most and within the hour it is set for.
+7. **Settings → Cron Jobs**: after the first production deploy, check `/api/cron/keep-alive`, `/api/cron/billing` and `/api/cron/evening` (21:00 Korea time: attendance not taken, absence runs, unpaid months, daily summary) are listed (they run on production only). On Hobby a job runs once a day at most and within the hour it is set for.
 
 **Hobby only deploys commits authored by you.** Vercel compares the commit author with the GitHub account you sign in to Vercel with. Commits by anyone else (including Dependabot) are blocked, and Vercel's bot comments on the commit. Use one commit email everywhere (§13), and merge pull requests with **Create a merge commit** (§12), so the commit that lands on `main` is authored by you.
 
