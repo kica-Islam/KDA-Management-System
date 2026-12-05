@@ -589,6 +589,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"job_alerts": {
+                  Row: {
+                    "created_at": string,"data": NonNullable<Json>,"key": string,"kind": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"data"?: NonNullable<Json>,"key": string,"kind": string
+                  }
+                  Update: {
+                    "created_at"?: string,"data"?: NonNullable<Json>,"key"?: string,"kind"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"monthly_bills": {
                   Row: {
                     "bill_month": string,"created_at": string,"created_by": string | null,"id": string,"student_id": string,"waived_at": string | null,"waived_by": string | null,"waived_reason": string | null
@@ -661,14 +675,14 @@ isOneToOne: false
                   ]
                 },"notifications": {
                   Row: {
-                    "action_state": string | null,"body": string | null,"created_at": string,"data": NonNullable<Json>,"enrollment_id": string | null,"id": string,"kind": Database["public"]['Enums']["notification_kind"],"resolved_at": string | null,"resolved_by": string | null,"student_id": string | null,"title": string
+                    "action_state": string | null,"audience": string,"body": string | null,"created_at": string,"data": NonNullable<Json>,"enrollment_id": string | null,"id": string,"kind": Database["public"]['Enums']["notification_kind"],"resolved_at": string | null,"resolved_by": string | null,"student_id": string | null,"title": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "action_state"?: string | null,"body"?: string | null,"created_at"?: string,"data"?: NonNullable<Json>,"enrollment_id"?: string | null,"id"?: string,"kind": Database["public"]['Enums']["notification_kind"],"resolved_at"?: string | null,"resolved_by"?: string | null,"student_id"?: string | null,"title": string
+                    "action_state"?: string | null,"audience"?: string,"body"?: string | null,"created_at"?: string,"data"?: NonNullable<Json>,"enrollment_id"?: string | null,"id"?: string,"kind": Database["public"]['Enums']["notification_kind"],"resolved_at"?: string | null,"resolved_by"?: string | null,"student_id"?: string | null,"title": string
                   }
                   Update: {
-                    "action_state"?: string | null,"body"?: string | null,"created_at"?: string,"data"?: NonNullable<Json>,"enrollment_id"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["notification_kind"],"resolved_at"?: string | null,"resolved_by"?: string | null,"student_id"?: string | null,"title"?: string
+                    "action_state"?: string | null,"audience"?: string,"body"?: string | null,"created_at"?: string,"data"?: NonNullable<Json>,"enrollment_id"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["notification_kind"],"resolved_at"?: string | null,"resolved_by"?: string | null,"student_id"?: string | null,"title"?: string
                   }
                   Relationships: [
                     {
@@ -1709,6 +1723,14 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"collected_by_course":
+{ Args: { "p_from": string,"p_to": string }; Returns: {
+              "amount": number,
+"course_id": string,
+"label": string,
+"sort_order": number
+            }[]
+                           },
 "create_coupon":
 { Args: { "p_course_id": string,"p_description": string,"p_expires_on": string,"p_fund": Database["public"]['Enums']["discount_fund"],"p_kind": Database["public"]['Enums']["coupon_kind"],"p_occasion": string,"p_usage_limit": number,"p_value": number }; Returns: {
               "code": string,
@@ -1749,6 +1771,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"dashboard_stats":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "delete_family":
 { Args: { "p_id": string }; Returns: undefined
                            },
@@ -1873,6 +1898,9 @@ isOneToOne: false
 "import_students":
 { Args: { "p_rows": Json }; Returns: Json
                            },
+"log_backup_request":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
 "mark_notifications_read":
 { Args: { "p_ids": (string)[] }; Returns: number
                            },
@@ -1905,6 +1933,9 @@ isOneToOne: false
       } },
 "quote_enrollment":
 { Args: { "p_coupon_code": string,"p_course_id": string }; Returns: Json
+                           },
+"record_backup_result":
+{ Args: { "p": Json }; Returns: Json
                            },
 "record_payment":
 { Args: { "p_amount": number,"p_bill_ids": (string)[],"p_family_id": string,"p_method": string,"p_note": string,"p_paid_on": string,"p_received_by": string,"p_reference": string,"p_student_id": string }; Returns: {
@@ -2022,6 +2053,7 @@ isOneToOne: false
 "resolve_second_course":
 { Args: { "p_choice": string,"p_notification_id": string }; Returns: {
               "action_state": string | null,
+"audience": string,
 "body": string | null,
 "created_at": string,
 "data": NonNullable<Json>,
@@ -2145,6 +2177,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"run_evening_job":
+{ Args: { "p_today"?: string }; Returns: Json
+                           },
 "save_attendance":
 { Args: { "p_class_id": string,"p_date": string,"p_marks": Json }; Returns: Json
                            },
@@ -2598,6 +2633,9 @@ isOneToOne: false
 "unread_notification_count":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
+"update_backup_settings":
+{ Args: { "p": Json }; Returns: undefined
+                           },
 "update_billing_settings":
 { Args: { "p": Json }; Returns: undefined
                            },
@@ -2633,6 +2671,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"update_enrollment_form_settings":
+{ Args: { "p": Json }; Returns: undefined
+                           },
 "update_family":
 { Args: { "p_email": string,"p_id": string,"p_name": string,"p_note": string,"p_phone": string }; Returns: {
               "created_at": string,
@@ -2650,6 +2691,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"update_notification_settings":
+{ Args: { "p": Json }; Returns: undefined
+                           },
 "update_organization":
 { Args: { "p_value": Json }; Returns: Json
                            },
@@ -2784,7 +2828,7 @@ isOneToOne: false
       } }
           }
           Enums: {
-            "admission_status": "not_charged"|"due"|"billed"|"waived","app_role": "super_admin"|"admin","attendance_mark": "present"|"absent"|"late"|"excused","bill_line_kind": "course"|"admission"|"transport","class_status": "active"|"closed","coupon_kind": "percent"|"fixed","created_via": "website"|"admin"|"import","discount_fund": "zakat"|"special"|"not_set","employment_type": "full_time"|"part_time"|"volunteer","fee_type": "tuition"|"admission"|"transport","gender": "male"|"female","notification_kind": "new_enrollment"|"needs_review"|"reenrollment"|"second_course"|"import_done"|"bills_created"|"billing_stopped"|"scholarship_ended"|"month_waived"|"refund","payment_kind": "payment"|"refund","profile_status": "active"|"inactive","quran_level": "beginner"|"intermediate"|"advanced","referral_source": "facebook"|"whatsapp"|"youtube"|"website"|"friend_family"|"email"|"other","student_status": "pending"|"pending_review"|"contacted"|"enrolled"|"left"|"cancelled","teacher_pref": "male"|"female"|"none","teacher_status": "active"|"inactive","weekday": "sat"|"sun"|"mon"|"tue"|"wed"|"thu"|"fri"
+            "admission_status": "not_charged"|"due"|"billed"|"waived","app_role": "super_admin"|"admin","attendance_mark": "present"|"absent"|"late"|"excused","bill_line_kind": "course"|"admission"|"transport","class_status": "active"|"closed","coupon_kind": "percent"|"fixed","created_via": "website"|"admin"|"import","discount_fund": "zakat"|"special"|"not_set","employment_type": "full_time"|"part_time"|"volunteer","fee_type": "tuition"|"admission"|"transport","gender": "male"|"female","notification_kind": "new_enrollment"|"needs_review"|"reenrollment"|"second_course"|"import_done"|"bills_created"|"billing_stopped"|"scholarship_ended"|"month_waived"|"refund"|"absence_streak"|"attendance_missing"|"daily_summary"|"unpaid_month"|"backup","payment_kind": "payment"|"refund","profile_status": "active"|"inactive","quran_level": "beginner"|"intermediate"|"advanced","referral_source": "facebook"|"whatsapp"|"youtube"|"website"|"friend_family"|"email"|"other","student_status": "pending"|"pending_review"|"contacted"|"enrolled"|"left"|"cancelled","teacher_pref": "male"|"female"|"none","teacher_status": "active"|"inactive","weekday": "sat"|"sun"|"mon"|"tue"|"wed"|"thu"|"fri"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -2904,7 +2948,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "admission_status": ["not_charged", "due", "billed", "waived"],"app_role": ["super_admin", "admin"],"attendance_mark": ["present", "absent", "late", "excused"],"bill_line_kind": ["course", "admission", "transport"],"class_status": ["active", "closed"],"coupon_kind": ["percent", "fixed"],"created_via": ["website", "admin", "import"],"discount_fund": ["zakat", "special", "not_set"],"employment_type": ["full_time", "part_time", "volunteer"],"fee_type": ["tuition", "admission", "transport"],"gender": ["male", "female"],"notification_kind": ["new_enrollment", "needs_review", "reenrollment", "second_course", "import_done", "bills_created", "billing_stopped", "scholarship_ended", "month_waived", "refund"],"payment_kind": ["payment", "refund"],"profile_status": ["active", "inactive"],"quran_level": ["beginner", "intermediate", "advanced"],"referral_source": ["facebook", "whatsapp", "youtube", "website", "friend_family", "email", "other"],"student_status": ["pending", "pending_review", "contacted", "enrolled", "left", "cancelled"],"teacher_pref": ["male", "female", "none"],"teacher_status": ["active", "inactive"],"weekday": ["sat", "sun", "mon", "tue", "wed", "thu", "fri"]
+            "admission_status": ["not_charged", "due", "billed", "waived"],"app_role": ["super_admin", "admin"],"attendance_mark": ["present", "absent", "late", "excused"],"bill_line_kind": ["course", "admission", "transport"],"class_status": ["active", "closed"],"coupon_kind": ["percent", "fixed"],"created_via": ["website", "admin", "import"],"discount_fund": ["zakat", "special", "not_set"],"employment_type": ["full_time", "part_time", "volunteer"],"fee_type": ["tuition", "admission", "transport"],"gender": ["male", "female"],"notification_kind": ["new_enrollment", "needs_review", "reenrollment", "second_course", "import_done", "bills_created", "billing_stopped", "scholarship_ended", "month_waived", "refund", "absence_streak", "attendance_missing", "daily_summary", "unpaid_month", "backup"],"payment_kind": ["payment", "refund"],"profile_status": ["active", "inactive"],"quran_level": ["beginner", "intermediate", "advanced"],"referral_source": ["facebook", "whatsapp", "youtube", "website", "friend_family", "email", "other"],"student_status": ["pending", "pending_review", "contacted", "enrolled", "left", "cancelled"],"teacher_pref": ["male", "female", "none"],"teacher_status": ["active", "inactive"],"weekday": ["sat", "sun", "mon", "tue", "wed", "thu", "fri"]
           }
         }
 } as const
