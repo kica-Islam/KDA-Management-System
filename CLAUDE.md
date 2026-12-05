@@ -45,7 +45,7 @@ Admin system for **Darul-Arqam Islamic School & Culture Center** (a project of K
 - Environment variables: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (browser-safe), `SUPABASE_SECRET_KEY` (server only). Use the secret key only in server code; never give it a `NEXT_PUBLIC_` prefix or send it to the browser.
 - CSV/Excel exports: neutralise cells starting with `= + - @` (formula injection).
 - Never commit `.env*`, API keys or passwords. Read secrets from environment variables only.
-- **Never read, print, grep or search inside `.env*` files or any other file that may hold secrets** (keys, tokens, passwords, credentials). Exclude them from every search and listing of file contents. Refer to variables by name only. To know whether a variable is set or what it holds, ask the user.
+- **Never read, print, grep or search inside `.env*` files or any other file that may hold secrets** (keys, tokens, passwords, credentials). Exclude them from every search and listing of file contents. Refer to variables by name only. To know whether a variable is set or what it holds, ask the user. **One exception:** `.env.example` is a committed template with placeholders only; it may be read and edited. If it ever contains anything that looks like a real key, stop and tell the user.
 
 ## Code conventions
 
