@@ -13,6 +13,18 @@ updates:
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+    # Major versions that break the build or don't fit the stack; upgrade these
+    # by hand when the rest of the toolchain supports them.
+    ignore:
+      # eslint-config-next 16.5 needs typescript >=4.8.4 <6.1.0.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+      # Types must match the Node version we run (24, see .nvmrc).
+      - dependency-name: "@types/node"
+        versions: [">=25"]
+      # eslint-config-next supports ESLint 9 and 10; wait for it to support 11.
+      - dependency-name: eslint
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /
