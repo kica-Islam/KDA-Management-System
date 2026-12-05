@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath, revalidateTag } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { type ActionResult, dbErrorMessage, fail, ok, zodFieldErrors } from "@/lib/action-result";
 import { findCurrentAdmin } from "@/lib/auth";
 import { ENROLL_FORM_TAG } from "@/lib/courses";
@@ -23,6 +23,6 @@ export async function saveOrganization(_prev: ActionResult | null, formData: For
   if (error) return fail(dbErrorMessage(error));
 
   revalidatePath("/settings/organization");
-  revalidateTag(ENROLL_FORM_TAG, "max");
+  updateTag(ENROLL_FORM_TAG);
   return ok(undefined, "Organization details saved.");
 }

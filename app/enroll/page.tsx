@@ -95,7 +95,7 @@ export default async function EnrollPage() {
           <div className="flex flex-col gap-6 pt-6 pb-10 md:flex-row md:items-end md:justify-between md:pt-10 md:pb-14">
             <div className="max-w-2xl">
               <h1 className="font-display text-hero text-balance">Enroll a student</h1>
-              <p className="mt-3 text-h3 font-normal text-pretty text-sidebar-text">{data.form.intro}</p>
+              <p className="mt-3 text-h3 font-normal whitespace-pre-line text-pretty text-sidebar-text">{data.form.intro}</p>
             </div>
             <div className="flex shrink-0 items-center gap-3 text-small text-sidebar-text">
               <span>A project of</span>
@@ -153,7 +153,7 @@ export default async function EnrollPage() {
                 <HandHeart aria-hidden="true" className="size-5 text-primary-600" />
                 Scholarship support
               </h2>
-              <p className="mt-1 text-body text-pretty text-gray-700">{data.form.scholarship_callout}</p>
+              <p className="mt-1 text-body whitespace-pre-line text-pretty text-gray-700">{data.form.scholarship_callout}</p>
               <p className="mt-1.5 text-small text-gray-600">
                 Call <a href={phoneHref} className="font-medium text-primary-700 underline-offset-2 hover:underline">{org.phone}</a>
                 {org.email ? (

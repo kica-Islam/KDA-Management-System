@@ -54,3 +54,20 @@ export function birthdayToday(dobIso: string | null | undefined, on: YMD = seoul
   const b = birthdayIn(dob, on.y);
   return b.m === on.m && b.d === on.d ? on.y - dob.y : null;
 }
+
+/**
+ * The next birthday on or after `on`: its date, days until it (0 = today) and
+ * the age turned. 29 Feb birthdays fall on 28 Feb outside leap years.
+ */
+export function nextBirthday(dobIso: string | null | undefined, on: YMD = seoulToday()): { date: YMD; inDays: number; turns: number } | null {
+  if (!dobIso) return null;
+  const dob = parseIsoDate(dobIso);
+  if (!dob) return null;
+  const today = Date.UTC(on.y, on.m - 1, on.d);
+  for (const year of [on.y, on.y + 1]) {
+    const b = birthdayIn(dob, year);
+    const t = Date.UTC(year, b.m - 1, b.d);
+    if (t >= today) return { date: { y: year, m: b.m, d: b.d }, inDays: Math.round((t - today) / 86_400_000), turns: year - dob.y };
+  }
+  return null;
+}

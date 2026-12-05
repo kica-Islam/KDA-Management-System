@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { AppShell } from "@/components/shell/app-shell";
+import { GlobalSearch } from "@/components/shell/global-search";
 import { NotificationBell, PlainBell } from "@/components/shell/notification-bell";
 import { UserMenu } from "@/components/shell/user-menu";
 import { ToastProvider } from "@/components/ui/toast";
@@ -11,6 +12,7 @@ export default function AdminLayout({ children }: LayoutProps<"/">) {
       <AppShell
         topBarEnd={
           <>
+            <GlobalSearch />
             <Suspense fallback={<PlainBell />}>
               <NotificationBell />
             </Suspense>

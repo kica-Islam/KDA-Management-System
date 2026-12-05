@@ -130,6 +130,8 @@ function render(col: ReportColumn, row: ReportRow): ReactNode {
       return <span className="tabular">{formatWon(Number(v))}</span>;
     case "int":
       return <span className="tabular">{String(v)}</span>;
+    case "percent":
+      return <span className="tabular">{v}%</span>;
     case "month":
       return <span className="whitespace-nowrap">{/^\d{4}-\d{2}/.test(String(v)) ? formatMonthShort(String(v)) : String(v)}</span>;
     case "date":
@@ -151,12 +153,15 @@ function render(col: ReportColumn, row: ReportRow): ReactNode {
   }
 }
 
-const numeric = (c: ReportColumn) => c.kind === "won" || c.kind === "int";
+const numeric = (c: ReportColumn) => c.kind === "won" || c.kind === "int" || c.kind === "percent";
+/** A totals or print cell: won formatted, percent with its sign. */
+const plain = (c: ReportColumn, v: CellValue | undefined) =>
+  v === undefined || v === null ? "" : c.kind === "won" ? formatWon(Number(v)) : c.kind === "percent" ? `${v}%` : String(v);
 
 function ScreenTable({ table, params }: { table: ReportTable; params: SearchParams }) {
   const page = readPage(params);
   const rows = table.paged ? table.rows.slice(page.from, page.to + 1) : table.rows;
-  const withTotals = table.totals && (!table.paged || page.to + 1 >= table.rows.length) ? [...rows, { ...table.totals, _total: true }] : rows;
+  const withTotals = table.totals && table.rows.length > 0 && (!table.paged || page.to + 1 >= table.rows.length) ? [...rows, { ...table.totals, _total: true }] : rows;
   const columns: Column<ReportRow & { _total?: boolean }>[] = table.columns.map((c) => ({
     key: c.key,
     header: c.label,
@@ -164,7 +169,7 @@ function ScreenTable({ table, params }: { table: ReportTable; params: SearchPara
     cell: (r) =>
       r._total ? (
         <span className="font-semibold text-gray-900">
-          {r[c.key] === undefined || r[c.key] === null ? "" : numeric(c) && c.kind === "won" ? formatWon(Number(r[c.key])) : String(r[c.key])}
+          {plain(c, r[c.key])}
         </span>
       ) : (
         <span className={cn(r._muted && "text-gray-400 line-through")}>{render(c, r)}</span>
@@ -209,13 +214,13 @@ function PrintTable({ table }: { table: ReportTable }) {
               </tr>
             </thead>
             <tbody>
-              {[...table.rows, ...(table.totals ? [table.totals] : [])].map((r, i) => (
+              {[...table.rows, ...(table.totals && table.rows.length > 0 ? [table.totals] : [])].map((r, i) => (
                 <tr key={i} className={cn("border-b border-gray-100", i === table.rows.length && "font-semibold", r._muted && "text-gray-400")}>
                   {table.columns.map((c) => {
                     const v = cellText(c, r[c.key] ?? null);
                     return (
                       <td key={c.key} className={cn("px-1.5 py-1 align-top", numeric(c) ? "text-right tabular" : "text-left")}>
-                        {v === null ? "" : c.kind === "won" ? formatWon(Number(v)) : String(v)}
+                        {plain(c, v)}
                       </td>
                     );
                   })}

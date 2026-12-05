@@ -33,6 +33,7 @@ import {
 } from "@/lib/guard";
 import { formatPhone } from "@/lib/phone";
 import type { Json } from "@/lib/supabase/database.types";
+import { toNotificationSettings } from "@/lib/notification-settings";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { verifyTurnstile } from "@/lib/turnstile";
 
@@ -267,7 +268,10 @@ async function sendSubmissionEmails(args: {
   );
   await sendEmail({ to: [student.email], ...confirmation, replyTo: school.email || undefined });
 
+  // Admin email only when Settings → Notifications allows it (Applications → Email).
   const db = createAdminClient();
+  const { data: setting } = await db.from("settings").select("value").eq("key", "notifications").maybeSingle();
+  if (!toNotificationSettings(setting?.value).events.applications.email) return;
   const { data: admins } = await db.from("profiles").select("email").eq("status", "active");
   const appUrl = serverEnv().APP_URL;
   const notice = adminNoticeEmail(

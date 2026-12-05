@@ -1,4 +1,19 @@
-import { Bell, BookCopy, FileUp, type LucideIcon, RotateCcw, TriangleAlert, UserPlus } from "lucide-react";
+import {
+  Bell,
+  BookCopy,
+  CalendarX,
+  CircleDollarSign,
+  ClipboardList,
+  DatabaseBackup,
+  FileUp,
+  type LucideIcon,
+  Newspaper,
+  Receipt,
+  RotateCcw,
+  TriangleAlert,
+  UserPlus,
+  UserX,
+} from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -18,13 +33,33 @@ export const metadata: Metadata = { title: "Notifications" };
 
 type Filter = "all" | "unread" | "action";
 
-const KIND_META: Record<string, { icon: LucideIcon; label: string; tone: string }> = {
+/** Icon, label and the screen to open for each kind (the student profile wins when the note has a student). */
+const KIND_META: Record<string, { icon: LucideIcon; label: string; tone: string; href?: string; linkLabel?: string }> = {
   new_enrollment: { icon: UserPlus, label: "New application", tone: "bg-primary-50 text-primary-700" },
   reenrollment: { icon: RotateCcw, label: "Re-enrollment", tone: "bg-info-bg text-info-text" },
   second_course: { icon: BookCopy, label: "Second course", tone: "bg-warning-bg text-warning-text" },
   needs_review: { icon: TriangleAlert, label: "Needs review", tone: "bg-warning-bg text-warning-text" },
-  import_done: { icon: FileUp, label: "Import", tone: "bg-gray-100 text-gray-700" },
+  import_done: { icon: FileUp, label: "Import", tone: "bg-gray-100 text-gray-700", href: "/students", linkLabel: "View students" },
+  bills_created: { icon: Receipt, label: "Monthly bills", tone: "bg-gray-100 text-gray-700", href: "/billing", linkLabel: "Student billing" },
+  billing_stopped: { icon: CircleDollarSign, label: "Billing stopped", tone: "bg-gray-100 text-gray-700" },
+  scholarship_ended: { icon: CircleDollarSign, label: "Scholarship ended", tone: "bg-gray-100 text-gray-700" },
+  month_waived: { icon: CircleDollarSign, label: "Month waived", tone: "bg-gray-100 text-gray-700" },
+  refund: { icon: CircleDollarSign, label: "Refund", tone: "bg-gray-100 text-gray-700" },
+  unpaid_month: { icon: CircleDollarSign, label: "Unpaid months", tone: "bg-danger-bg text-danger-text", href: "/billing/unpaid-months", linkLabel: "Unpaid months" },
+  absence_streak: { icon: UserX, label: "Absences", tone: "bg-danger-bg text-danger-text", href: "/attendance/alerts", linkLabel: "Attendance alerts" },
+  attendance_missing: { icon: CalendarX, label: "Attendance", tone: "bg-warning-bg text-warning-text", href: "/attendance", linkLabel: "Take attendance" },
+  daily_summary: { icon: Newspaper, label: "Daily summary", tone: "bg-primary-50 text-primary-700", href: "/dashboard", linkLabel: "Dashboard" },
+  backup: { icon: DatabaseBackup, label: "Backup", tone: "bg-gray-100 text-gray-700", href: "/settings/backup", linkLabel: "Backup settings" },
 };
+/** The profile tab a student link opens. */
+const STUDENT_TAB: Record<string, string> = {
+  absence_streak: "attendance",
+  billing_stopped: "billing",
+  scholarship_ended: "billing",
+  month_waived: "billing",
+  refund: "billing",
+};
+const FALLBACK_META = { icon: ClipboardList, label: "Notice", tone: "bg-gray-100 text-gray-700" };
 
 export default function NotificationsPage({ searchParams }: PageProps<"/notifications">) {
   return (
@@ -48,7 +83,7 @@ async function NotificationsHeader() {
     <SectionHeader
       sectionSlug="notifications"
       title="Notifications"
-      subtitle="New applications, re-enrollments and decisions waiting for an admin. Read marks are your own."
+      subtitle="Applications, decisions waiting for an admin, money actions and the evening checks. Read marks are your own."
       actions={<MarkAllReadButton disabled={!unread} />}
     />
   );
@@ -60,7 +95,7 @@ type Row = {
   title: string;
   body: string | null;
   student_id: string | null;
-  data: { previous?: { course?: string }[]; new_course?: string } | null;
+  data: { previous?: { course?: string }[]; new_course?: string; date?: string } | null;
   action_state: string | null;
   resolved_at: string | null;
   created_at: string;
@@ -135,7 +170,7 @@ async function NotificationList({ searchParams }: { searchParams: Promise<Search
                 ? "You have read every notification."
                 : filter === "action"
                   ? "Nothing is waiting for a decision."
-                  : "No notifications yet. New applications from the website form appear here."
+                  : "No notifications yet. New applications and the evening checks appear here."
             }
             action={
               filter !== "all" ? (
@@ -148,7 +183,7 @@ async function NotificationList({ searchParams }: { searchParams: Promise<Search
         ) : (
           <ol className="divide-y divide-gray-200">
             {rows.map((n) => {
-              const meta = KIND_META[n.kind] ?? KIND_META.import_done;
+              const meta: { icon: LucideIcon; label: string; tone: string; href?: string; linkLabel?: string } = KIND_META[n.kind] ?? FALLBACK_META;
               const Icon = meta.icon;
               const isUnread = n.notification_reads.length === 0;
               const previous = (n.data?.previous ?? []).map((p) => p.course ?? "").filter(Boolean);
@@ -185,14 +220,17 @@ async function NotificationList({ searchParams }: { searchParams: Promise<Search
                       ) : null}
                       {n.student_id ? (
                         <Link
-                          href={`/students/${n.student_id}/courses?from=${encodeURIComponent(here)}`}
+                          href={`/students/${n.student_id}/${STUDENT_TAB[n.kind] ?? "courses"}?from=${encodeURIComponent(here)}`}
                           className="text-small font-medium text-primary-700 hover:underline"
                         >
                           Open student
                         </Link>
-                      ) : n.kind === "import_done" ? (
-                        <Link href="/students" className="text-small font-medium text-primary-700 hover:underline">
-                          View students
+                      ) : meta.href ? (
+                        <Link
+                          href={n.kind === "attendance_missing" && n.data?.date ? `/attendance?date=${n.data.date}` : meta.href}
+                          className="text-small font-medium text-primary-700 hover:underline"
+                        >
+                          {meta.linkLabel ?? "Open"}
                         </Link>
                       ) : null}
                       {isUnread ? <MarkReadButton id={n.id} title={n.title} /> : null}

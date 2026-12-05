@@ -7,6 +7,8 @@ const serverSchema = z.object({
   SUPABASE_SECRET_KEY: z.string().min(1),
   CRON_SECRET: optional(z.string().min(32)),
   BACKUP_TOKEN: optional(z.string().min(32)),
+  /** Apps Script web app address for "Back up now" (Settings → Backup). Optional. */
+  BACKUP_TRIGGER_URL: z.url().optional(),
   /** Turnstile secret for the public form. Without it the form refuses submissions. */
   TURNSTILE_SECRET_KEY: optional(z.string().min(1)),
   /** Key for HMAC of IPs, emails and submit ids (rate limits, double-submit guard). */
@@ -27,6 +29,7 @@ export function serverEnv(): ServerEnv {
     SUPABASE_SECRET_KEY: process.env.SUPABASE_SECRET_KEY,
     CRON_SECRET: process.env.CRON_SECRET || undefined,
     BACKUP_TOKEN: process.env.BACKUP_TOKEN || undefined,
+    BACKUP_TRIGGER_URL: process.env.BACKUP_TRIGGER_URL || undefined,
     TURNSTILE_SECRET_KEY: process.env.TURNSTILE_SECRET_KEY || undefined,
     SUBMISSION_HASH_SECRET: process.env.SUBMISSION_HASH_SECRET || undefined,
     RESEND_API_KEY: process.env.RESEND_API_KEY || undefined,

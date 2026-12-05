@@ -28,10 +28,12 @@ export type NavSection = {
   icon: LucideIcon;
   description: string;
   phase: 1 | 2 | 3 | 4;
+  /** A section without sub-tabs that has its own route. */
+  built?: boolean;
   tabs: NavTab[];
 };
 
-/** Sidebar sections and sub-tabs (spec 12.2 and 13). Single source for the shell and placeholders. */
+/** Sidebar sections and sub-tabs (spec 12.2 and 13). Single source for the shell, sub-tabs and breadcrumb. Every screen is built (Phase 4b removed the placeholder route). */
 export const NAV: NavSection[] = [
   {
     slug: "dashboard",
@@ -39,6 +41,7 @@ export const NAV: NavSection[] = [
     icon: LayoutDashboard,
     description: "Today at a glance: students, money and classes.",
     phase: 4,
+    built: true,
     tabs: [],
   },
   {
@@ -133,9 +136,9 @@ export const NAV: NavSection[] = [
       { slug: "outstanding", label: "Outstanding", phase: 3, built: true },
       { slug: "not-set-up", label: "Not set up", phase: 3, built: true },
       { slug: "discounts", label: "Discounts", phase: 3, built: true },
-      { slug: "enrollment", label: "Enrollment", phase: 4 },
-      { slug: "attendance", label: "Attendance", phase: 4 },
-      { slug: "teachers", label: "Teachers", phase: 4 },
+      { slug: "enrollment", label: "Enrollment", phase: 4, built: true },
+      { slug: "attendance", label: "Attendance", phase: 4, built: true },
+      { slug: "teachers", label: "Teachers", phase: 4, built: true },
     ],
   },
   {
@@ -146,7 +149,7 @@ export const NAV: NavSection[] = [
     phase: 2,
     tabs: [
       { slug: "", label: "All", phase: 2, built: true },
-      { slug: "settings", label: "Settings", phase: 4 },
+      { slug: "settings", label: "Settings", phase: 4, built: true },
     ],
   },
   {
@@ -158,11 +161,11 @@ export const NAV: NavSection[] = [
     tabs: [
       { slug: "organization", label: "Organization", phase: 1, built: true },
       { slug: "courses-fees", label: "Courses & Fees", phase: 1, built: true },
-      { slug: "enrollment-form", label: "Enrollment Form", phase: 4 },
+      { slug: "enrollment-form", label: "Enrollment Form", phase: 4, built: true },
       { slug: "billing", label: "Billing", phase: 3, built: true },
       { slug: "users", label: "Users & Roles", phase: 1, built: true },
-      { slug: "notifications", label: "Notifications", phase: 4 },
-      { slug: "backup", label: "Backup", phase: 4 },
+      { slug: "notifications", label: "Notifications", phase: 4, built: true },
+      { slug: "backup", label: "Backup", phase: 4, built: true },
       { slug: "audit-log", label: "Audit Log", phase: 1, built: true },
     ],
   },

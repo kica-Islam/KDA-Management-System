@@ -2,15 +2,18 @@ import { ArrowLeft, Cake } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { type ReactNode, Suspense } from "react";
+import { SendWishes } from "@/components/students/send-wishes";
 import { StatusControl } from "@/components/students/status-control";
 import { Badge } from "@/components/ui/badge";
 import { ageOn, birthdayToday } from "@/lib/age";
 import { getCurrentAdmin } from "@/lib/auth";
+import { loadWishTexts, wishesFor } from "@/lib/birthdays";
 import { cn } from "@/lib/cn";
 import { formatDate } from "@/lib/format";
 import type { SearchParams } from "@/lib/pagination";
 import { loadStudentProfile, type StudentProfile } from "@/lib/student-profile";
 import { CREATED_VIA, safeReturnPath, studentNo } from "@/lib/students";
+import { createClient } from "@/lib/supabase/server";
 import { ProfileMenu } from "./profile-menu";
 
 export type ProfileTab = "overview" | "courses" | "billing" | "attendance" | "history";
@@ -79,7 +82,7 @@ async function ProfileShellContent({
   const keepFrom = fromRaw ? `?from=${encodeURIComponent(back)}` : "";
   const name = `${s.first_name} ${s.last_name}`;
   const age = s.date_of_birth ? ageOn(s.date_of_birth) : null;
-  const birthday = s.date_of_birth ? birthdayToday(s.date_of_birth) : false;
+  const birthday = s.date_of_birth ? birthdayToday(s.date_of_birth) : null;
 
   return (
     <div className="flex flex-col gap-5">
@@ -99,9 +102,9 @@ async function ProfileShellContent({
           </h1>
           <div className="mt-2 flex flex-wrap items-center gap-1.5 text-small text-gray-600">
             {age !== null ? <span className="mr-1">Age {age}</span> : null}
-            {birthday ? (
+            {birthday !== null ? (
               <Badge tone="accent" icon={<Cake aria-hidden="true" className="size-3" />}>
-                Birthday today
+                Birthday today · turns {birthday}
               </Badge>
             ) : null}
             {s.existing_student ? <Badge tone="primary">Existing student</Badge> : <Badge>New student</Badge>}
@@ -116,7 +119,12 @@ async function ProfileShellContent({
             </span>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {birthday !== null && !s.archived_at ? (
+            <Suspense fallback={null}>
+              <Wishes student={s} turns={birthday} />
+            </Suspense>
+          ) : null}
           <StatusControl studentId={s.id} studentName={name} status={s.status} />
           <ProfileMenu
             studentId={s.id}
@@ -156,4 +164,15 @@ async function ProfileShellContent({
       {children({ profile, isSuperAdmin: admin.isSuperAdmin })}
     </div>
   );
+}
+
+async function Wishes({
+  student,
+  turns,
+}: {
+  student: { first_name: string; last_name: string; phone: string | null; guardian_name: string | null };
+  turns: number;
+}) {
+  const wishes = wishesFor(student, turns, await loadWishTexts(await createClient()));
+  return <SendWishes href={wishes.href} audience={wishes.audience} name={`${student.first_name} ${student.last_name}`} size="md" />;
 }
