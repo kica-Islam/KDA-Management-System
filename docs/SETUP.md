@@ -14,28 +14,40 @@ The app also refuses anyone without an active admin profile, so this is a second
 
 ## 2. Vercel: environment variables
 
-Open the Vercel project → **Settings → Environment Variables** and add every name below twice:
+The app runs at **https://kda.kicaislam.org** (production). Open the Vercel project → **Settings → Environment Variables** and add each name to the environments the table shows. Add a variable to **Production** and **Preview** as two separate entries, because the values differ:
 
-- **Production**: the values from the **live** Supabase project and the real Turnstile keys.
-- **Preview**: the values from **kda-dev** and the Turnstile test keys (step 6), so pull-request previews never touch live data.
+- **Production**: the **live** Supabase project, the real Turnstile keys, the live domain.
+- **Preview**: **kda-dev** and the Turnstile test keys, so pull-request previews never touch live data, never send email and never run jobs.
 
 Leave **Development** empty: local work reads `.env.development.local` (§8).
 
-| Name | Where to get it | Browser-safe? |
-|---|---|---|
-| `NEXT_PUBLIC_SUPABASE_URL` | Supabase → Project Settings → API → Project URL | Yes |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase → Project Settings → API Keys → Publishable key | Yes |
-| `SUPABASE_SECRET_KEY` | Supabase → Project Settings → API Keys → Secret key | **No, server only** |
-| `CRON_SECRET` | Make one (below) | No |
-| `BACKUP_TOKEN` | Make one (below) | No |
-| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Cloudflare Turnstile widget (step 6) | Yes |
-| `TURNSTILE_SECRET_KEY` | Cloudflare Turnstile widget (step 6) | **No, server only** |
-| `SUBMISSION_HASH_SECRET` | Make one (below) | No |
-| `RESEND_API_KEY` | Resend (step 7). Optional: without it emails are only logged | No |
-| `EMAIL_FROM` | Sender, e.g. `Darul-Arqam <noreply@your-domain>` (step 7) | No |
-| `APP_URL` | The app address, e.g. `https://kda.vercel.app`, for links in admin emails | No |
+| Name | Production value | Preview value | Browser-safe? |
+|---|---|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | Live project: Supabase → Project Settings → API → Project URL | kda-dev Project URL | Yes |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Live project: Supabase → Project Settings → API Keys → Publishable key | kda-dev publishable key | Yes |
+| `SUPABASE_SECRET_KEY` | Live project: Supabase → Project Settings → API Keys → Secret key | kda-dev secret key | **No, server only** |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Real site key (step 6) | Test key `1x00000000000000000000AA` | Yes |
+| `TURNSTILE_SECRET_KEY` | Real secret key (step 6) | Test key `1x0000000000000000000000000000000AA` | **No, server only** |
+| `SUBMISSION_HASH_SECRET` | Make one (below) | Make a **different** one | No |
+| `CRON_SECRET` | Make one (below) | **Not set** | No |
+| `BACKUP_TOKEN` | Make one (below) | **Not set** | No |
+| `RESEND_API_KEY` | Resend (step 7). Optional: without it emails are only logged | **Not set** | No |
+| `EMAIL_FROM` | Sender on the verified domain, e.g. `Darul-Arqam <noreply@kicaislam.org>` (step 7) | **Not set** | No |
+| `APP_URL` | `https://kda.kicaislam.org` (links in admin emails) | **Not set** | No |
 
-To make a long random value for `CRON_SECRET`, `BACKUP_TOKEN` and `SUBMISSION_HASH_SECRET` (use a different value for each):
+Why the last five stay Production-only:
+- Without `CRON_SECRET` the cron routes answer 401. Vercel runs cron jobs on production only.
+- Without `BACKUP_TOKEN` the backup routes answer 401, so a preview can never export data.
+- Without `RESEND_API_KEY` and `EMAIL_FROM` a preview writes emails to its log and never emails a family.
+- `APP_URL` only builds links inside those emails.
+
+The Preview `SUBMISSION_HASH_SECRET` is needed because the enrollment form refuses submissions without it.
+
+**Not in Vercel:** `SUPABASE_DB_PASSWORD` and `SUPABASE_ACCESS_TOKEN`. The app never reads them. They are used only by the "Migrate live database" workflow and live only in the GitHub `production` environment (§10). If either was added to Vercel, delete it there.
+
+Mark every value that is not browser-safe as **Sensitive** when you add it, so Vercel never shows it again.
+
+To make a long random value for `CRON_SECRET`, `BACKUP_TOKEN` and `SUBMISSION_HASH_SECRET` (use a different value for each, and for each environment):
 
 ```
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
@@ -78,10 +90,14 @@ Follow [`scripts/backup/README.md`](../scripts/backup/README.md). It takes about
 ## 6. Cloudflare Turnstile (bot check on the enrollment form)
 
 1. Sign in at [dash.cloudflare.com](https://dash.cloudflare.com) (a free account is enough) → **Turnstile → Add widget**.
-2. Name it "KDA enrollment", add the app's domain (for example `kda.vercel.app`, and your own domain if you add one), and choose **Managed** mode.
-3. Copy the **Site key** into `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and the **Secret key** into `TURNSTILE_SECRET_KEY` in Vercel, then redeploy.
+2. Name it "KDA enrollment". Under **Hostnames** add `kda.kicaislam.org`, the only address the real form runs on. Choose **Managed** mode.
+3. Copy the **Site key** into `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and the **Secret key** into `TURNSTILE_SECRET_KEY` in Vercel **Production**, then redeploy.
 
-For local development use Cloudflare's test keys, which always pass: site `1x00000000000000000000AA`, secret `1x0000000000000000000000000000000AA`.
+The real widget only works on the hostnames listed. The project's `*.vercel.app` address and previews are not listed on purpose:
+- On the `*.vercel.app` address the bot check fails, so the form only works on `kda.kicaislam.org`.
+- Previews and local development use Cloudflare's test keys instead, which work on any hostname and always pass: site `1x00000000000000000000AA`, secret `1x0000000000000000000000000000000AA`.
+
+If the domain changes, add the new hostname to the widget before switching.
 
 ## 7. Email with Resend
 
@@ -89,7 +105,12 @@ Until `RESEND_API_KEY` is set, the app writes each email (to, subject, text) to 
 
 1. Create an account at [resend.com](https://resend.com) and add your domain under **Domains**. Add the DNS records it shows at your domain provider and wait until the domain is **Verified**.
 2. Under **API Keys**, create a key with **Sending access** only.
-3. In Vercel set `RESEND_API_KEY` to that key and `EMAIL_FROM` to an address on the verified domain, e.g. `Darul-Arqam <noreply@your-domain>`. Set `APP_URL` too, so admin emails link to the student. Redeploy.
+3. In Vercel **Production** set:
+   - `RESEND_API_KEY` to that key;
+   - `EMAIL_FROM` to an address on the verified domain, e.g. `Darul-Arqam <noreply@kicaislam.org>`;
+   - `APP_URL` to `https://kda.kicaislam.org`, so admin emails link to the student.
+
+   Leave all three out of Preview (§2), then redeploy.
 
 Families get a confirmation email after the form; every active admin gets the new-application email.
 
@@ -110,8 +131,13 @@ Vercel builds every push through its Git integration. `main` goes to production;
 2. Add the environment variables (§2) **before** the first deploy.
 3. **Settings → Git**: Production Branch = `main`. Keep **Git Fork Protection** on. A pull request from someone else's fork then deploys only after you authorise it; otherwise it would run with the Preview (kda-dev) keys.
 4. **Settings → Deployment Protection**: turn on **Vercel Authentication** with **Standard Protection**, so only you can open preview addresses (they show kda-dev data).
-5. Supabase **kda-dev** → **Authentication → URL Configuration** → **Redirect URLs**: add `https://*-<your-vercel-team-slug>.vercel.app/**`, so sign-in links work on previews.
-6. **Settings → Cron Jobs**: after the first production deploy, check `/api/cron/keep-alive` and `/api/cron/billing` are listed (they run on production only). On Hobby a job runs once a day at most and within the hour it is set for.
+5. **Settings → Domains**: `kda.kicaislam.org` is the production domain. Optionally, set the project's `*.vercel.app` production address to redirect to it, so everyone uses the one address where the Turnstile check works.
+6. Supabase → **Authentication → URL Configuration**:
+   - **Live project:** **Site URL** = `https://kda.kicaislam.org`; **Redirect URLs**: add `https://kda.kicaislam.org/**`.
+   - **kda-dev:** **Site URL** = `http://localhost:3000`. Leave the Redirect URLs empty; preview addresses do not need adding.
+
+   Admins sign in with email and password on the server, so sign-in does not use these settings. The app has no magic links, password-reset links or social sign-in. They only make sure any email Supabase itself sends links to the right site and never to `localhost`.
+7. **Settings → Cron Jobs**: after the first production deploy, check `/api/cron/keep-alive` and `/api/cron/billing` are listed (they run on production only). On Hobby a job runs once a day at most and within the hour it is set for.
 
 **Hobby only deploys commits authored by you.** Vercel compares the commit author with the GitHub account you sign in to Vercel with. Commits by anyone else (including Dependabot) are blocked, and Vercel's bot comments on the commit. Use one commit email everywhere (§13), and merge pull requests with **Create a merge commit** (§12), so the commit that lands on `main` is authored by you.
 
