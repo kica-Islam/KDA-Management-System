@@ -1,0 +1,19 @@
+# Store and check out text files with LF on every machine, so edits on Windows
+# never rewrite whole files with CRLF.
+* text=auto eol=lf
+
+# Windows batch files need CRLF to run reliably in cmd.exe.
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+# Never touch binary files.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.pdf binary
+*.xlsx binary
+*.woff binary
+*.woff2 binary
