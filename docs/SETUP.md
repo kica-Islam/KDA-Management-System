@@ -119,6 +119,7 @@ Families get a confirmation email after the form; every active admin gets the ne
 Local development and testing use a separate Supabase project, **kda-dev**, never the live one.
 
 - `.env.development.local` holds the kda-dev keys and is the only env file on this machine. `npm run dev` reads it; scripts name it with `--env-file=.env.development.local`.
+- `npm run dev` serves the app at **http://localhost:3100** (the port is set in `package.json`). Set `APP_URL=http://localhost:3100` in `.env.development.local`, so links in emails logged during local work point to the local server.
 - No live key is kept locally. Keep `.env.local` and `.env.production.local` absent: Next.js loads them automatically, so a live key there could reach a local build or the dev server.
 - The Supabase CLI is linked to kda-dev: `npx supabase db push --remote` and `npx supabase gen types ... --remote` change and read kda-dev.
 - Migrations reach the **live** project only through the manual GitHub Actions workflow (§10), after the change is tested on kda-dev.
@@ -134,7 +135,7 @@ Vercel builds every push through its Git integration. `main` goes to production;
 5. **Settings → Domains**: `kda.kicaislam.org` is the production domain. Optionally, set the project's `*.vercel.app` production address to redirect to it, so everyone uses the one address where the Turnstile check works.
 6. Supabase → **Authentication → URL Configuration**:
    - **Live project:** **Site URL** = `https://kda.kicaislam.org`; **Redirect URLs**: add `https://kda.kicaislam.org/**`.
-   - **kda-dev:** **Site URL** = `http://localhost:3000`. Leave the Redirect URLs empty; preview addresses do not need adding.
+   - **kda-dev:** **Site URL** = `http://localhost:3100` (the local dev server, §8). Leave the Redirect URLs empty; preview addresses do not need adding.
 
    Admins sign in with email and password on the server, so sign-in does not use these settings. The app has no magic links, password-reset links or social sign-in. They only make sure any email Supabase itself sends links to the right site and never to `localhost`.
 7. **Settings → Cron Jobs**: after the first production deploy, check `/api/cron/keep-alive` and `/api/cron/billing` are listed (they run on production only). On Hobby a job runs once a day at most and within the hour it is set for.

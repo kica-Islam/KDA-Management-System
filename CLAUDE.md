@@ -45,6 +45,7 @@ Admin system for **Darul-Arqam Islamic School & Culture Center** (a project of K
 - Environment variables: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (browser-safe), `SUPABASE_SECRET_KEY` (server only). Use the secret key only in server code; never give it a `NEXT_PUBLIC_` prefix or send it to the browser.
 - CSV/Excel exports: neutralise cells starting with `= + - @` (formula injection).
 - Never commit `.env*`, API keys or passwords. Read secrets from environment variables only.
+- **Never read, print, grep or search inside `.env*` files or any other file that may hold secrets** (keys, tokens, passwords, credentials). Exclude them from every search and listing of file contents. Refer to variables by name only. To know whether a variable is set or what it holds, ask the user.
 
 ## Code conventions
 
@@ -81,7 +82,7 @@ Work in this order and finish each phase before starting the next (spec 17). Bef
 
 **Env files.** Local work uses **kda-dev** only. `.env.development.local` holds the kda-dev keys and is the default for every command below. No live key is kept on this machine: live keys live only in Vercel (Production) and in the GitHub Environment `production`. Never create `.env.local` or `.env.production.local` with live keys (Next.js loads both automatically).
 
-- `npm run dev` — local server; Next.js reads `.env.development.local` (kda-dev)
+- `npm run dev` — local server at http://localhost:3100; Next.js reads `.env.development.local` (kda-dev), where `APP_URL=http://localhost:3100`
 - `node --env-file=.env.development.local node_modules/next/dist/bin/next build` — production build (must pass before finishing a task). It needs only the two `NEXT_PUBLIC_SUPABASE_*` values and never reads the database; CI builds with placeholders
 - `npm run lint` and `npx tsc --noEmit` — must pass before finishing a task
 - `node --env-file=.env.development.local scripts/create-super-admin.mts --email <email> --name "<name>"` — create the first Super Admin on kda-dev
