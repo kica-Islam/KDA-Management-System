@@ -4,27 +4,28 @@ Design system for the Darul-Arqam Islamic School & Culture Center admin app. Rea
 
 ## 1. Visual theme
 
-- **Calm, trustworthy, school-like.** A deep green primary (education, growth, Islamic tradition) with a warm gold accent used sparingly.
+- **Calm, trustworthy, school-like.** A deep steel-blue navy primary, matching the parent association's site (kicaislam.org), with gold used sparingly.
 - **Data-dense admin app.** Many tables, forms and numbers. Clarity over decoration: high density, low motion, generous alignment, quiet borders.
 - **Light theme only** in version 1.
 - No gradients on text, no glassmorphism, no emoji icons, no stock illustrations, no decorative animations.
 
 ## 2. Colors
 
-All text/background pairs below meet WCAG AA (4.5:1 or better).
+All text/background pairs below meet WCAG AA (4.5:1 or better); focus rings meet 3:1. See §11 for the measured ratios.
 
 ### Brand
 
 | Token | Hex | Use |
 |---|---|---|
-| `primary-900` | `#0E3B32` | Sidebar background |
-| `primary-700` | `#0B4F3F` | Primary button hover, active sidebar item text on light |
-| `primary-600` | `#0F6B53` | **Primary** — buttons, links, active tab underline, focus ring |
-| `primary-100` | `#E6F4EF` | Selected row, active sidebar item on light surfaces, subtle highlights |
-| `primary-50` | `#F2FAF7` | Hover background for rows and menu items |
+| `primary-900` | `#0F2536` | Sidebar background, footer and photo overlays on public pages |
+| `primary-700` | `#173A53` | Primary button hover, active sidebar item text on light |
+| `primary-600` | `#1E4664` | **Primary** (kicaislam.org's main color) — buttons, links, active tab underline, focus ring |
+| `primary-100` | `#E5EDF3` | Selected row, active sidebar item on light surfaces, subtle highlights |
+| `primary-50` | `#F5F8FB` | Hover background for rows and menu items |
 | `accent-700` | `#7A5A00` | Text on accent background |
 | `accent-500` | `#B8860B` | Gold accent — birthday chip, scholarship badge, small highlights only |
 | `accent-100` | `#FBF1D9` | Accent background |
+| `gold-400` | `#FFB606` | kicaislam.org gold. **Only** as a decorative line (active sidebar bar, line under the `/enroll` hero, rule on the login photo) or as text on navy. **Never text on white** (1.9:1) |
 
 ### Neutrals
 
@@ -38,10 +39,10 @@ All text/background pairs below meet WCAG AA (4.5:1 or better).
 | `gray-300` | `#D1D5DB` | Input borders |
 | `gray-200` | `#E5E7EB` | Card and table borders, dividers |
 | `gray-100` | `#F3F4F6` | Table header background, neutral badges |
-| `gray-50` | `#F7F8F7` | App background (behind cards) |
+| `gray-50` | `#F7F8FA` | App background (behind cards); token `app-bg` |
 | `white` | `#FFFFFF` | Cards, inputs, dialogs |
 
-Sidebar text: `#FFFFFF` (active) and `#C7E3D9` (inactive) on `primary-900`.
+Sidebar text: `#FFFFFF` (active) and `#C6D6E3` (inactive, token `sidebar-text`) on `primary-900`. The active item has a 3 px `gold-400` bar. Focus rings on every dark surface (`data-surface="dark"`: sidebar, drawer, `/enroll` hero and footer, login photo) are white: a `primary-600` ring on `primary-900` would be only 1.6:1.
 
 ### Semantic (status)
 
@@ -50,7 +51,7 @@ Sidebar text: `#FFFFFF` (active) and `#C7E3D9` (inactive) on `primary-900`.
 | Success | `#166534` | `#DCFCE7` | Paid, Enrolled, Present, saved |
 | Warning | `#92400E` | `#FEF3C7` | Partly paid, Pending review, Late |
 | Danger | `#991B1B` | `#FEE2E2` | Unpaid, Cancelled, Absent, errors |
-| Info | `#1E40AF` | `#DBEAFE` | Pending, Excused, information notes |
+| Info | `#075985` | `#E0F2FE` | Pending, Excused, information notes (sky, so it is not mistaken for the navy brand) |
 | Violet | `#5B21B6` | `#EDE9FE` | Contacted |
 | Neutral | `#374151` | `#F3F4F6` | Left, Stopped, Waived, Archived |
 | Accent | `#7A5A00` | `#FBF1D9` | Scholarship (₩0), Free transport |
@@ -83,7 +84,7 @@ Validated with the dataviz palette validator (CVD-safe in this order). **Use in 
 | 7 | `#6A4CE2` |
 | 8 | `#EC4647` |
 
-- Single-series charts (e.g. collected per month) use `primary-600`.
+- Single-series charts (e.g. collected per month) use `primary-600` (`#1E4664`).
 - Slots 2, 3, 4 and 5 are below 3:1 on white: always show direct labels or the "View as table" option.
 - Text in charts uses gray tokens, never the series color.
 - Recessive grid: `gray-200`, 1px. Axis labels `gray-500`, 12px.
@@ -96,14 +97,19 @@ Validated with the dataviz palette validator (CVD-safe in this order). **Use in 
 | Korean text (addresses, names) | **Noto Sans KR** as fallback |
 | Arabic text (school name) | **Noto Naskh Arabic** as fallback |
 | Numbers in tables and KPIs | Inter with `font-variant-numeric: tabular-nums` |
+| Big headings on `/login` and `/enroll` only | **Cormorant Garamond** 600/700 (`font-display`), as on kicaislam.org |
+| Buttons on `/login` and `/enroll` only | **Be Vietnam Pro** 500/600 (`font-ui`), as on kicaislam.org |
 
 Font stack: `Inter, "Noto Sans KR", "Noto Naskh Arabic", system-ui, sans-serif`
+
+The two public-page fonts load only on those pages: put `publicFonts` (`components/brand/public-fonts.ts`) on the page root. It defines the font variables and switches every `<button>` inside to `font-ui`. Both stacks fall back to Noto Sans KR for Korean and Noto Naskh Arabic for Arabic. Never use them on admin screens: tables and forms stay on Inter.
 
 ### Type scale
 
 | Token | Size / line height | Weight | Use |
 |---|---|---|---|
-| `display` | 30 / 36 | 600 | KPI numbers |
+| `hero` | 40 / 46 | 700 | Public pages only, with `font-display`: `/enroll` title, school name on the login photo |
+| `display` | 30 / 36 | 600 | KPI numbers; "Darul-Arqam" above the login form (`font-display`) |
 | `h1` | 24 / 32 | 600 | Page title |
 | `h2` | 20 / 28 | 600 | Section / card group title |
 | `h3` | 16 / 24 | 600 | Card title, dialog title |
@@ -201,6 +207,9 @@ Minimal. 150ms ease-out for hover and focus; 200ms for dialogs and drawers. No p
 ## 11. Accessibility
 
 - Text contrast at least 4.5:1 (all tokens above comply); UI borders at least 3:1 where they are the only boundary of a control.
+- Measured (WCAG 2.1). Text: white on `primary-600` 9.9:1 · white on `primary-700` 11.9:1 · white on `primary-900` 15.7:1 · `primary-600` on white 9.9:1, on `app-bg` 9.3:1, on `primary-50` 9.3:1 · `primary-700` on white 11.9:1, on `primary-100` 10.0:1 · `primary-900` on `primary-100` 13.3:1 · `sidebar-text` on `primary-900` 10.6:1, on a hovered item 9.2:1 · white on the active item 12.5:1 · `gold-400` on `primary-900` 8.9:1, on `primary-600` 5.7:1 (on white only 1.9:1: never) · `gray-500` on white 4.83:1, on `app-bg` 4.55:1, on `primary-50` 4.54:1 · `gray-600` on `primary-50` 7.1:1 · `gray-700` on `primary-50` 9.7:1, on `primary-100` 8.7:1 · info `#075985` on `#E0F2FE` 6.6:1.
+- Text on photos (login panel, `/enroll` hero): the photo is grayscale under a `primary-900` overlay of at least 75%, so even a pure-white pixel gives white text 6.9:1 and `sidebar-text` 4.66:1 (6.6:1 where the overlay is 85%).
+- Focus rings and UI: `primary-600` ring on white 9.9:1, on `app-bg` 9.3:1, on `primary-50` 9.3:1 · white ring on dark surfaces 15.7:1 (6.9:1 on the photo hero) · `gold-400` active-item bar on `primary-900` 8.9:1.
 - Hit targets at least 24×24px desktop, 44×44px touch.
 - Never disable zoom.
 - Visible focus ring on every interactive element.
@@ -211,17 +220,24 @@ Minimal. 150ms ease-out for hover and focus; 200ms for dialogs and drawers. No p
 
 ```css
 @theme {
-  --color-primary-900: #0E3B32;
-  --color-primary-700: #0B4F3F;
-  --color-primary-600: #0F6B53;
-  --color-primary-100: #E6F4EF;
-  --color-primary-50:  #F2FAF7;
+  --color-primary-900: #0F2536;
+  --color-primary-700: #173A53;
+  --color-primary-600: #1E4664;
+  --color-primary-100: #E5EDF3;
+  --color-primary-50:  #F5F8FB;
   --color-accent-700:  #7A5A00;
   --color-accent-500:  #B8860B;
   --color-accent-100:  #FBF1D9;
-  --color-app-bg:      #F7F8F7;
+  --color-app-bg:      #F7F8FA;
+  --color-sidebar-text: #C6D6E3;
+  --color-gold-400:    #FFB606;
+  --color-info-text:   #075985;
+  --color-info-bg:     #E0F2FE;
 
   --font-sans: "Inter", "Noto Sans KR", "Noto Naskh Arabic", system-ui, sans-serif;
+  --font-display: "Cormorant Garamond", "Noto Sans KR", "Noto Naskh Arabic", Georgia, serif;  /* public pages */
+  --font-ui: "Be Vietnam Pro", "Noto Sans KR", "Inter", system-ui, sans-serif;               /* public pages */
+  --text-hero: 2.5rem;  /* 40/46, 700, public pages */
 
   --radius-sm: 6px;
   --radius-md: 10px;
@@ -233,7 +249,7 @@ Minimal. 150ms ease-out for hover and focus; 200ms for dialogs and drawers. No p
 }
 ```
 
-Use Tailwind's built-in `gray`, `green`, `amber`, `red`, `blue` and `violet` scales for the semantic colors where they match the hex values above.
+The live tokens are in `app/globals.css`; components use token classes (`bg-primary-600`, `text-info-text`), never raw hex. The only hex values outside the theme are in emails (inline styles), the Open Graph images and the web manifest, and they use the same values.
 
 ## 13. Do / Don't
 
@@ -244,4 +260,28 @@ Use Tailwind's built-in `gray`, `green`, `amber`, `red`, `blue` and `violet` sca
 | Pair every status color with a label (and icon for billing/attendance) | Use color alone to show a status |
 | Keep cards flat with a border | Stack heavy shadows |
 | Use the chart palette in its fixed order | Generate new chart colors or use rainbow scales |
-| Keep the gold accent rare | Use gold for buttons or large areas |
+| Keep the gold accent rare; `gold-400` only as a thin line or as text on navy | Use gold for buttons or large areas, or `gold-400` text on white |
+
+## 14. Logo usage
+
+The master file is `public/logo.jpeg` (1254 px, circular badge on navy). Every other logo file is made from it; the `Logo` component (`components/brand/logo.tsx`) picks the right one.
+
+| Version | File | Use |
+|---|---|---|
+| Full badge, round, transparent corners | `public/brand/logo-512.png` | 40 px and larger: login (88), 404 and error pages (88), receipts (64), /enroll header (48), report print header (48), routine print header |
+| Emblem only (dome, arch and book on a navy disc, no lettering) | `public/brand/emblem-128.png` | Below 40 px, where the badge's text cannot be read: sidebar (36, also collapsed and in the mobile drawer) |
+| Favicon | `app/favicon.ico` (16, 32, 48) and `app/icon.png` (32) | Browser tab: emblem |
+| Home-screen icons | `app/apple-icon.png` (180), `public/icons/icon-192.png`, `icon-512.png`, `icon-maskable-512.png` | Full badge on its navy square; the maskable one keeps the badge inside the 80% safe zone |
+| Email | `public/brand/logo-email.png` (192, shown at 72) | Top of every email, loaded from `https://kda.kicaislam.org` |
+| Open Graph | `app/enroll/opengraph-image.png`, `app/login/opengraph-image.png` (1200×630) | Link previews on WhatsApp and Facebook |
+| KICA logo, white | `public/kica/kica-logo-white.webp` + `.png` fallback (from kicaislam.org) | "A project of" mark, on navy only: login photo panel (150 px wide), `/enroll` hero (140 px). Alt "Korea Islamic Culture Association (KICA)" |
+| Mosque photo | `public/kica/mosque-interior.webp` + `.jpg` fallback (from kicaislam.org; no people) | Login photo panel and `/enroll` hero only. Always grayscale under a `primary-900` overlay of at least 75%; decorative (empty alt). Never use photos in which children can be identified |
+
+- **Shape:** always round. Never show the square JPEG with its navy corners.
+- **Clear space:** at least 25% of the logo's size on every side (8 px around the 36 px emblem, 12 px around the 48 px badge). No text or icons inside that space.
+- **Minimum size:** 16 px for the emblem, 40 px for the full badge.
+- **Backgrounds:** white, `app-bg` or `primary-900`. On `primary-900` add a 1 px `white/20` ring so the navy disc keeps an edge. On a photo only under the navy overlay described above (the `/enroll` hero). Never on the gold accent.
+- **Images from kicaislam.org** render through `BrandPicture` (`components/brand/picture.tsx`): next/image with the WebP source and the PNG/JPG fallback.
+- **Alt text:** "Darul-Arqam Islamic School & Culture Center logo". Use an empty alt only when the logo sits inside a link or heading that already names the school (sidebar).
+- **Never** stretch, recolor, rotate, add shadows or outline the lettering.
+- To change the logo: replace `public/logo.jpeg` (or add a transparent PNG/SVG) and make the files again at the same sizes.

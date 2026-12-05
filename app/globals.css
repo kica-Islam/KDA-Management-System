@@ -2,16 +2,18 @@
 
 /* Design tokens: DESIGN.md. Use only these. */
 @theme {
-  --color-primary-900: #0e3b32;
-  --color-primary-700: #0b4f3f;
-  --color-primary-600: #0f6b53;
-  --color-primary-100: #e6f4ef;
-  --color-primary-50: #f2faf7;
+  --color-primary-900: #0f2536;
+  --color-primary-700: #173a53;
+  --color-primary-600: #1e4664;
+  --color-primary-100: #e5edf3;
+  --color-primary-50: #f5f8fb;
   --color-accent-700: #7a5a00;
   --color-accent-500: #b8860b;
   --color-accent-100: #fbf1d9;
-  --color-app-bg: #f7f8f7;
-  --color-sidebar-text: #c7e3d9;
+  --color-app-bg: #f7f8fa;
+  --color-sidebar-text: #c6d6e3;
+  /* kicaislam.org gold: decorative lines, or text on navy only (never text on white). */
+  --color-gold-400: #ffb606;
 
   --color-gray-900: #111827;
   --color-gray-700: #374151;
@@ -21,7 +23,7 @@
   --color-gray-300: #d1d5db;
   --color-gray-200: #e5e7eb;
   --color-gray-100: #f3f4f6;
-  --color-gray-50: #f7f8f7;
+  --color-gray-50: #f7f8fa;
 
   --color-success-text: #166534;
   --color-success-bg: #dcfce7;
@@ -30,11 +32,15 @@
   --color-danger-text: #991b1b;
   --color-danger-bg: #fee2e2;
   --color-danger-solid: #b91c1c;
-  --color-info-text: #1e40af;
-  --color-info-bg: #dbeafe;
+  --color-info-text: #075985;
+  --color-info-bg: #e0f2fe;
   --color-violet-text: #5b21b6;
   --color-violet-bg: #ede9fe;
 
+  /* Public pages only, with font-display (Cormorant Garamond runs small, so it needs the size). */
+  --text-hero: 2.5rem;
+  --text-hero--line-height: 2.875rem;
+  --text-hero--font-weight: 700;
   --text-display: 1.875rem;
   --text-display--line-height: 2.25rem;
   --text-display--font-weight: 600;
@@ -68,6 +74,9 @@
 
 @theme inline {
   --font-sans: var(--font-inter), var(--font-noto-kr), var(--font-noto-arabic), system-ui, sans-serif;
+  /* Public pages only (/login, /enroll): big headings and buttons. The variables exist only there. */
+  --font-display: var(--font-cormorant), var(--font-noto-kr), var(--font-noto-arabic), Georgia, serif;
+  --font-ui: var(--font-be-vietnam), var(--font-noto-kr), var(--font-inter), system-ui, sans-serif;
 }
 
 @layer base {
@@ -103,6 +112,17 @@
   :focus-visible {
     outline: 2px solid var(--color-primary-600);
     outline-offset: 2px;
+  }
+
+  /* On the navy sidebar a navy ring would not show (1.5:1): use white (16.5:1). */
+  [data-surface="dark"] :focus-visible {
+    outline-color: var(--color-white);
+  }
+
+  /* Buttons on the public pages use the main site's UI font (components/brand/public-fonts.ts). */
+  .brand-fonts button {
+    /* Same stack as --font-ui; @theme inline tokens are not emitted as CSS variables. */
+    font-family: var(--font-be-vietnam), var(--font-noto-kr), var(--font-inter), system-ui, sans-serif;
   }
 
   /* Sideways-scrolling rows (sub-tabs) where the clipped last item already shows there is more. */

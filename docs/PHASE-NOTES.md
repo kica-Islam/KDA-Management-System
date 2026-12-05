@@ -17,6 +17,7 @@ Phase 3 built monthly bills, payments, receipts, families, unpaid months, waiver
 
 - Settings → Enrollment Form (the editor for `settings.enrollment_form`: open, intro, scholarship callout, success message) moved from Phase 2 to Phase 4. The form uses the seeded defaults until then.
 - The teacher filter on the student list waits for teachers and classes.
+- Branding (DESIGN.md §14): the routine print view's header uses `<Logo size={48} preload />` (eager, so it is there when printed) from `components/brand/logo.tsx`, like the report print header. Admin screens stay on Inter; the public-page fonts (`publicFonts`) are for `/login` and `/enroll` only.
 
 ## Services set up later by the user
 
