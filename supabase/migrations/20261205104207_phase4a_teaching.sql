@@ -56,6 +56,31 @@ $$;
 
 grant execute on function private.weekday_of(date) to authenticated, service_role;
 
+-- Fix: a trigger created without arguments gets tg_argv = NULL, so `to_jsonb(new) - tg_argv`
+-- was NULL and every UPDATE passed. Fully insert-only tables (payment_allocations,
+-- discount_ledger, teacher_salaries) now refuse updates as intended.
+create or replace function private.block_money_change()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+declare
+  v_allowed text[] := coalesce(tg_argv, '{}'::text[]);
+begin
+  if tg_op = 'DELETE' then
+    raise exception '% rows are never deleted.', tg_table_name using errcode = '42501';
+  end if;
+  -- UPDATE: only the columns listed in the trigger arguments may change.
+  if (to_jsonb(new) - v_allowed) is distinct from (to_jsonb(old) - v_allowed) then
+    if cardinality(v_allowed) = 0 then
+      raise exception '% rows are never changed.', tg_table_name using errcode = '42501';
+    end if;
+    raise exception 'Only % can change on %.', array_to_string(v_allowed, ', '), tg_table_name using errcode = '42501';
+  end if;
+  return new;
+end;
+$$;
+
 -- ---------------------------------------------------------------------------
 -- Teachers (spec 6)
 -- ---------------------------------------------------------------------------
