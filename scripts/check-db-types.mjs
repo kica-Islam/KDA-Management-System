@@ -3,9 +3,10 @@
 //
 //   node scripts/check-db-types.mjs <generated.ts> [committed.ts]
 //
-// Ignores line endings, blank lines at the start and end, and the
-// __InternalSupabase block, whose PostgREST version depends on the server the
-// types were generated from, not on the schema. In GitHub Actions the
+// Ignores line endings, blank lines, trailing spaces and the __InternalSupabase
+// block: types generated from a local database leave that block out (its
+// PostgREST version depends on the server, not on the schema) and print a blank
+// line in its place. In GitHub Actions the
 // differences are also written as an annotation, shown on the pull request.
 import { readFileSync } from "node:fs";
 
@@ -20,8 +21,9 @@ const normalise = (text) =>
     .replace(/\r\n/g, "\n")
     .replace(/^\s*\/\/ Allows to automatically instantiate[^\n]*\n\s*\/\/ instead of createClient[^\n]*\n/m, "")
     .replace(/^\s*__InternalSupabase: \{\n\s*PostgrestVersion: [^\n]*\n\s*\}\n/m, "")
-    .trim()
-    .split("\n");
+    .split("\n")
+    .map((line) => line.trimEnd())
+    .filter((line) => line !== "");
 
 const generated = normalise(readFileSync(generatedPath, "utf8"));
 const committed = normalise(readFileSync(committedPath, "utf8"));
@@ -38,7 +40,7 @@ if (differences.length === 0) {
 }
 
 const report = [
-  `${committedPath} does not match the migrations. First differences (line numbers counted without the __InternalSupabase block):`,
+  `${committedPath} does not match the migrations. First differences (line numbers count only non-blank lines outside the __InternalSupabase block):`,
   ...differences.flatMap((d) => [
     `  line ${d.line}`,
     `    from migrations: ${d.generated ?? "(end of file)"}`,
