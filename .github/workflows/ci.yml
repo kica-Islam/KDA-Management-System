@@ -75,6 +75,16 @@ jobs:
       - name: Compare with lib/supabase/database.types.ts
         run: node scripts/check-db-types.mjs "$RUNNER_TEMP/database.types.ts"
 
+      # When the types differ, keep the generated file (schema types only, no data) so it can be
+      # downloaded and committed: gh run download <run-id> -n database-types
+      - name: Keep the generated types
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: database-types
+          path: ${{ runner.temp }}/database.types.ts
+          retention-days: 3
+
       - name: Stop the database
         if: always()
         run: supabase stop --no-backup

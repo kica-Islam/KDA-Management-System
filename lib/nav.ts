@@ -62,8 +62,8 @@ export const NAV: NavSection[] = [
     description: "Teacher records: joining date, courses and contact.",
     phase: 4,
     tabs: [
-      { slug: "", label: "All Teachers", phase: 4 },
-      { slug: "add", label: "Add Teacher", phase: 4 },
+      { slug: "", label: "All Teachers", phase: 4, built: true },
+      { slug: "add", label: "Add Teacher", phase: 4, built: true },
     ],
   },
   {
@@ -73,9 +73,9 @@ export const NAV: NavSection[] = [
     description: "Classes, the weekly routine and rooms.",
     phase: 4,
     tabs: [
-      { slug: "", label: "Classes", phase: 4 },
-      { slug: "routine", label: "Routine", phase: 4 },
-      { slug: "rooms", label: "Rooms", phase: 4 },
+      { slug: "", label: "Classes", phase: 4, built: true },
+      { slug: "routine", label: "Routine", phase: 4, built: true },
+      { slug: "rooms", label: "Rooms", phase: 4, built: true },
     ],
   },
   {
@@ -85,9 +85,9 @@ export const NAV: NavSection[] = [
     description: "Take attendance and follow up on absences.",
     phase: 4,
     tabs: [
-      { slug: "", label: "Take Attendance", phase: 4 },
-      { slug: "records", label: "Attendance Records", phase: 4 },
-      { slug: "alerts", label: "Alerts", phase: 4 },
+      { slug: "", label: "Take Attendance", phase: 4, built: true },
+      { slug: "records", label: "Attendance Records", phase: 4, built: true },
+      { slug: "alerts", label: "Alerts", phase: 4, built: true },
     ],
   },
   {

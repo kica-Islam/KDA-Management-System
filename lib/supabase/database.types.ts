@@ -27,7 +27,89 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "audit_log": {
+            "attendance_marks": {
+                  Row: {
+                    "mark": Database["public"]['Enums']["attendance_mark"],"note": string | null,"session_id": string,"student_id": string,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "mark": Database["public"]['Enums']["attendance_mark"],"note"?: string | null,"session_id": string,"student_id": string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "mark"?: Database["public"]['Enums']["attendance_mark"],"note"?: string | null,"session_id"?: string,"student_id"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "attendance_marks_session_id_fkey"
+      columns: ["session_id"]
+isOneToOne: false
+      referencedRelation: "attendance_sessions"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "attendance_marks_student_id_fkey"
+      columns: ["student_id"]
+isOneToOne: false
+      referencedRelation: "student_billing"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "attendance_marks_student_id_fkey"
+      columns: ["student_id"]
+isOneToOne: false
+      referencedRelation: "student_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "attendance_marks_student_id_fkey"
+      columns: ["student_id"]
+isOneToOne: false
+      referencedRelation: "students"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "attendance_marks_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"attendance_sessions": {
+                  Row: {
+                    "class_id": string,"id": string,"session_date": string,"taken_at": string,"taken_by": string | null,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "class_id": string,"id"?: string,"session_date": string,"taken_at"?: string,"taken_by"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "class_id"?: string,"id"?: string,"session_date"?: string,"taken_at"?: string,"taken_by"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "attendance_sessions_class_id_fkey"
+      columns: ["class_id"]
+isOneToOne: false
+      referencedRelation: "class_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "attendance_sessions_class_id_fkey"
+      columns: ["class_id"]
+isOneToOne: false
+      referencedRelation: "classes"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "attendance_sessions_taken_by_fkey"
+      columns: ["taken_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "attendance_sessions_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"audit_log": {
                   Row: {
                     "action": string,"actor_email": string | null,"actor_id": string | null,"amount": number | null,"created_at": string,"details": NonNullable<Json>,"entity_id": string | null,"entity_type": string,"id": number,"reason": string | null
                   }
@@ -106,6 +188,144 @@ isOneToOne: false
       columns: ["waived_by"]
 isOneToOne: false
       referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"class_slots": {
+                  Row: {
+                    "class_id": string,"day": Database["public"]['Enums']["weekday"],"ends_at": string,"id": string,"starts_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "class_id": string,"day": Database["public"]['Enums']["weekday"],"ends_at": string,"id"?: string,"starts_at": string
+                  }
+                  Update: {
+                    "class_id"?: string,"day"?: Database["public"]['Enums']["weekday"],"ends_at"?: string,"id"?: string,"starts_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "class_slots_class_id_fkey"
+      columns: ["class_id"]
+isOneToOne: false
+      referencedRelation: "class_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "class_slots_class_id_fkey"
+      columns: ["class_id"]
+isOneToOne: false
+      referencedRelation: "classes"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"class_students": {
+                  Row: {
+                    "added_by": string | null,"class_id": string,"created_at": string,"enrollment_id": string,"id": string,"joined_on": string,"left_on": string | null,"removed_by": string | null,"student_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "added_by"?: string | null,"class_id": string,"created_at"?: string,"enrollment_id": string,"id"?: string,"joined_on": string,"left_on"?: string | null,"removed_by"?: string | null,"student_id": string
+                  }
+                  Update: {
+                    "added_by"?: string | null,"class_id"?: string,"created_at"?: string,"enrollment_id"?: string,"id"?: string,"joined_on"?: string,"left_on"?: string | null,"removed_by"?: string | null,"student_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "class_students_added_by_fkey"
+      columns: ["added_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "class_students_class_id_fkey"
+      columns: ["class_id"]
+isOneToOne: false
+      referencedRelation: "class_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "class_students_class_id_fkey"
+      columns: ["class_id"]
+isOneToOne: false
+      referencedRelation: "classes"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "class_students_enrollment_id_fkey"
+      columns: ["enrollment_id"]
+isOneToOne: false
+      referencedRelation: "enrollments"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "class_students_removed_by_fkey"
+      columns: ["removed_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "class_students_student_id_fkey"
+      columns: ["student_id"]
+isOneToOne: false
+      referencedRelation: "student_billing"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "class_students_student_id_fkey"
+      columns: ["student_id"]
+isOneToOne: false
+      referencedRelation: "student_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "class_students_student_id_fkey"
+      columns: ["student_id"]
+isOneToOne: false
+      referencedRelation: "students"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"classes": {
+                  Row: {
+                    "capacity": number | null,"course_id": string,"created_at": string,"created_by": string | null,"id": string,"name": string,"note": string | null,"room_id": string | null,"status": Database["public"]['Enums']["class_status"],"teacher_id": string | null,"track_id": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "capacity"?: number | null,"course_id": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"name": string,"note"?: string | null,"room_id"?: string | null,"status"?: Database["public"]['Enums']["class_status"],"teacher_id"?: string | null,"track_id"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "capacity"?: number | null,"course_id"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"name"?: string,"note"?: string | null,"room_id"?: string | null,"status"?: Database["public"]['Enums']["class_status"],"teacher_id"?: string | null,"track_id"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "classes_course_id_fkey"
+      columns: ["course_id"]
+isOneToOne: false
+      referencedRelation: "courses"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "classes_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "classes_room_id_fkey"
+      columns: ["room_id"]
+isOneToOne: false
+      referencedRelation: "rooms"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "classes_teacher_id_fkey"
+      columns: ["teacher_id"]
+isOneToOne: false
+      referencedRelation: "teacher_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "classes_teacher_id_fkey"
+      columns: ["teacher_id"]
+isOneToOne: false
+      referencedRelation: "teachers"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "classes_track_id_fkey"
+      columns: ["track_id"]
+isOneToOne: false
+      referencedRelation: "tracks"
       referencedColumns: ["id"]
     }
                   ]
@@ -623,6 +843,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"rooms": {
+                  Row: {
+                    "active": boolean,"capacity": number | null,"created_at": string,"id": string,"name": string,"note": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"capacity"?: number | null,"created_at"?: string,"id"?: string,"name": string,"note"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "active"?: boolean,"capacity"?: number | null,"created_at"?: string,"id"?: string,"name"?: string,"note"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"settings": {
                   Row: {
                     "key": string,"updated_at": string,"updated_by": string | null,"value": NonNullable<Json>
@@ -745,6 +979,96 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"teacher_courses": {
+                  Row: {
+                    "course_id": string,"id": string,"teacher_id": string,"track_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "course_id": string,"id"?: string,"teacher_id": string,"track_id"?: string | null
+                  }
+                  Update: {
+                    "course_id"?: string,"id"?: string,"teacher_id"?: string,"track_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "teacher_courses_course_id_fkey"
+      columns: ["course_id"]
+isOneToOne: false
+      referencedRelation: "courses"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "teacher_courses_teacher_id_fkey"
+      columns: ["teacher_id"]
+isOneToOne: false
+      referencedRelation: "teacher_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "teacher_courses_teacher_id_fkey"
+      columns: ["teacher_id"]
+isOneToOne: false
+      referencedRelation: "teachers"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "teacher_courses_track_id_fkey"
+      columns: ["track_id"]
+isOneToOne: false
+      referencedRelation: "tracks"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"teacher_salaries": {
+                  Row: {
+                    "amount": number,"created_at": string,"created_by": string | null,"effective_from": string,"id": number,"reason": string | null,"teacher_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount": number,"created_at"?: string,"created_by"?: string | null,"effective_from": string,"id"?: never,"reason"?: string | null,"teacher_id": string
+                  }
+                  Update: {
+                    "amount"?: number,"created_at"?: string,"created_by"?: string | null,"effective_from"?: string,"id"?: never,"reason"?: string | null,"teacher_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "teacher_salaries_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "teacher_salaries_teacher_id_fkey"
+      columns: ["teacher_id"]
+isOneToOne: false
+      referencedRelation: "teacher_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "teacher_salaries_teacher_id_fkey"
+      columns: ["teacher_id"]
+isOneToOne: false
+      referencedRelation: "teachers"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"teachers": {
+                  Row: {
+                    "address": string | null,"created_at": string,"created_by": string | null,"email": string | null,"employment_type": Database["public"]['Enums']["employment_type"],"first_name": string,"gender": Database["public"]['Enums']["gender"],"id": string,"joined_on": string,"languages": (string)[],"last_name": string,"left_on": string | null,"notes": string | null,"phone": string | null,"status": Database["public"]['Enums']["teacher_status"],"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "address"?: string | null,"created_at"?: string,"created_by"?: string | null,"email"?: string | null,"employment_type"?: Database["public"]['Enums']["employment_type"],"first_name": string,"gender": Database["public"]['Enums']["gender"],"id"?: string,"joined_on": string,"languages"?: (string)[],"last_name": string,"left_on"?: string | null,"notes"?: string | null,"phone"?: string | null,"status"?: Database["public"]['Enums']["teacher_status"],"updated_at"?: string
+                  }
+                  Update: {
+                    "address"?: string | null,"created_at"?: string,"created_by"?: string | null,"email"?: string | null,"employment_type"?: Database["public"]['Enums']["employment_type"],"first_name"?: string,"gender"?: Database["public"]['Enums']["gender"],"id"?: string,"joined_on"?: string,"languages"?: (string)[],"last_name"?: string,"left_on"?: string | null,"notes"?: string | null,"phone"?: string | null,"status"?: Database["public"]['Enums']["teacher_status"],"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "teachers_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"tracks": {
                   Row: {
                     "course_id": string,"created_at": string,"id": string,"is_active": boolean,"min_classes_per_week": number | null,"name": string,"sort_order": number,"updated_at": string
@@ -768,7 +1092,95 @@ isOneToOne: false
                 }
           }
           Views: {
-            "bill_summary": {
+            "absence_streaks": {
+                  Row: {
+                    "absences_in_a_row": number | null,"class_id": string,"class_name": string,"guardian_name": string | null,"last_absent": string | null,"phone": string,"since": string | null,"student_id": string,"student_name": string | null,"student_no": number
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "attendance_marks_student_id_fkey"
+      columns: ["student_id"]
+isOneToOne: false
+      referencedRelation: "student_billing"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "attendance_marks_student_id_fkey"
+      columns: ["student_id"]
+isOneToOne: false
+      referencedRelation: "student_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "attendance_marks_student_id_fkey"
+      columns: ["student_id"]
+isOneToOne: false
+      referencedRelation: "students"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "attendance_sessions_class_id_fkey"
+      columns: ["class_id"]
+isOneToOne: false
+      referencedRelation: "class_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "attendance_sessions_class_id_fkey"
+      columns: ["class_id"]
+isOneToOne: false
+      referencedRelation: "classes"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"attendance_records": {
+                  Row: {
+                    "class_id": string,"class_name": string,"course_id": string,"course_name": string,"mark": Database["public"]['Enums']["attendance_mark"],"note": string | null,"session_date": string,"session_id": string,"student_id": string,"student_name": string | null,"student_no": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "attendance_marks_session_id_fkey"
+      columns: ["session_id"]
+isOneToOne: false
+      referencedRelation: "attendance_sessions"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "attendance_marks_student_id_fkey"
+      columns: ["student_id"]
+isOneToOne: false
+      referencedRelation: "student_billing"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "attendance_marks_student_id_fkey"
+      columns: ["student_id"]
+isOneToOne: false
+      referencedRelation: "student_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "attendance_marks_student_id_fkey"
+      columns: ["student_id"]
+isOneToOne: false
+      referencedRelation: "students"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "attendance_sessions_class_id_fkey"
+      columns: ["class_id"]
+isOneToOne: false
+      referencedRelation: "class_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "attendance_sessions_class_id_fkey"
+      columns: ["class_id"]
+isOneToOne: false
+      referencedRelation: "classes"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "classes_course_id_fkey"
+      columns: ["course_id"]
+isOneToOne: false
+      referencedRelation: "courses"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"bill_summary": {
                   Row: {
                     "balance": number | null,"bill_month": string,"charges": number | null,"created_at": string,"discount": number | null,"gross": number | null,"id": string,"line_count": number | null,"paid": number | null,"status": string | null,"student_id": string,"waived_at": string | null,"waived_by": string | null,"waived_reason": string | null
                   }
@@ -797,6 +1209,94 @@ isOneToOne: false
       columns: ["waived_by"]
 isOneToOne: false
       referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"class_list": {
+                  Row: {
+                    "capacity": number | null,"course_id": string,"course_name": string,"id": string,"members": number | null,"name": string,"note": string | null,"room_id": string | null,"room_name": string | null,"search_text": string | null,"slots": Json | null,"status": Database["public"]['Enums']["class_status"],"teacher_gender": Database["public"]['Enums']["gender"] | null,"teacher_id": string | null,"teacher_name": string | null,"track_id": string | null,"track_name": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "classes_course_id_fkey"
+      columns: ["course_id"]
+isOneToOne: false
+      referencedRelation: "courses"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "classes_room_id_fkey"
+      columns: ["room_id"]
+isOneToOne: false
+      referencedRelation: "rooms"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "classes_teacher_id_fkey"
+      columns: ["teacher_id"]
+isOneToOne: false
+      referencedRelation: "teacher_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "classes_teacher_id_fkey"
+      columns: ["teacher_id"]
+isOneToOne: false
+      referencedRelation: "teachers"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "classes_track_id_fkey"
+      columns: ["track_id"]
+isOneToOne: false
+      referencedRelation: "tracks"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"class_roster": {
+                  Row: {
+                    "archived_at": string | null,"class_id": string,"enrollment_id": string,"gender": Database["public"]['Enums']["gender"] | null,"id": string,"joined_on": string,"left_on": string | null,"preferred_days": (Database["public"]['Enums']["weekday"])[],"student_id": string,"student_name": string | null,"student_no": number,"student_status": Database["public"]['Enums']["student_status"],"teacher_pref": Database["public"]['Enums']["teacher_pref"],"track_id": string | null,"track_name": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "class_students_class_id_fkey"
+      columns: ["class_id"]
+isOneToOne: false
+      referencedRelation: "class_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "class_students_class_id_fkey"
+      columns: ["class_id"]
+isOneToOne: false
+      referencedRelation: "classes"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "class_students_enrollment_id_fkey"
+      columns: ["enrollment_id"]
+isOneToOne: false
+      referencedRelation: "enrollments"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "class_students_student_id_fkey"
+      columns: ["student_id"]
+isOneToOne: false
+      referencedRelation: "student_billing"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "class_students_student_id_fkey"
+      columns: ["student_id"]
+isOneToOne: false
+      referencedRelation: "student_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "class_students_student_id_fkey"
+      columns: ["student_id"]
+isOneToOne: false
+      referencedRelation: "students"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "enrollments_track_id_fkey"
+      columns: ["track_id"]
+isOneToOne: false
+      referencedRelation: "tracks"
       referencedColumns: ["id"]
     }
                   ]
@@ -916,6 +1416,50 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"routine_slots": {
+                  Row: {
+                    "capacity": number | null,"class_id": string,"class_name": string,"course_id": string,"course_name": string,"day": Database["public"]['Enums']["weekday"],"ends_at": string | null,"id": string,"members": number | null,"room_clash": boolean | null,"room_id": string | null,"room_name": string | null,"starts_at": string | null,"teacher_clash": boolean | null,"teacher_id": string | null,"teacher_name": string | null,"track_name": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "class_slots_class_id_fkey"
+      columns: ["class_id"]
+isOneToOne: false
+      referencedRelation: "class_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "class_slots_class_id_fkey"
+      columns: ["class_id"]
+isOneToOne: false
+      referencedRelation: "classes"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "classes_course_id_fkey"
+      columns: ["course_id"]
+isOneToOne: false
+      referencedRelation: "courses"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "classes_room_id_fkey"
+      columns: ["room_id"]
+isOneToOne: false
+      referencedRelation: "rooms"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "classes_teacher_id_fkey"
+      columns: ["teacher_id"]
+isOneToOne: false
+      referencedRelation: "teacher_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "classes_teacher_id_fkey"
+      columns: ["teacher_id"]
+isOneToOne: false
+      referencedRelation: "teachers"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"student_billing": {
                   Row: {
                     "archived_at": string | null,"balance_this_month": number | null,"bill_id": string | null,"bill_status": string | null,"billing_stops_after": string | null,"course_ids": (string)[] | null,"courses_label": string | null,"due_this_month": number | null,"email": string,"family_id": string | null,"family_name": string | null,"free_transport": boolean,"full_name": string | null,"guardian_name": string | null,"id": string,"last_paid_on": string | null,"monthly_discount": number | null,"monthly_fee": number | null,"monthly_gross": number | null,"needs_course": boolean | null,"on_billing": boolean | null,"owed_earlier": number | null,"owed_months": number | null,"paid_this_month": number | null,"phone": string,"scholarship": boolean | null,"search_text": string | null,"status": Database["public"]['Enums']["student_status"],"stopped": boolean | null,"student_no": number,"transport_fee": number | null,"transport_fee_not_set": boolean | null,"uses_transport": boolean
@@ -939,6 +1483,14 @@ isOneToOne: false
                 },"student_list": {
                   Row: {
                     "archived_at": string | null,"classes_per_week": number | null,"course_ids": (string)[] | null,"courses_label": string | null,"created_via": Database["public"]['Enums']["created_via"],"date_of_birth": string | null,"email": string,"existing_student": boolean,"first_name": string,"free_transport": boolean,"full_name": string | null,"gender": Database["public"]['Enums']["gender"] | null,"guardian_name": string | null,"has_unstarted": boolean | null,"id": string,"last_name": string,"monthly_fee": number | null,"needs_course": boolean | null,"phone": string,"reenrolled_at": string | null,"referral": Database["public"]['Enums']["referral_source"] | null,"referral_other": string | null,"registered_at": string,"review_reason": string | null,"search_text": string | null,"status": Database["public"]['Enums']["student_status"],"student_no": number,"track_ids": (string)[] | null,"uses_transport": boolean
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
+                },"teacher_list": {
+                  Row: {
+                    "class_count": number | null,"course_ids": (string)[] | null,"courses_label": string | null,"email": string | null,"employment_type": Database["public"]['Enums']["employment_type"],"first_name": string,"full_name": string | null,"gender": Database["public"]['Enums']["gender"],"id": string,"joined_on": string,"languages": (string)[],"last_name": string,"left_on": string | null,"phone": string | null,"salary": number | null,"salary_since": string | null,"search_text": string | null,"status": Database["public"]['Enums']["teacher_status"],"student_count": number | null
                   }
                   ComputedFields: never
                   Relationships: [
@@ -1136,6 +1688,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"assign_to_class":
+{ Args: { "p_class_id": string,"p_enrollment_id": string,"p_force"?: boolean }; Returns: Json
+                           },
 "change_fee":
 { Args: { "p_course_id": string,"p_fee_type": Database["public"]['Enums']["fee_type"],"p_new_amount": number,"p_reason": string }; Returns: {
               "changed_at": string,
@@ -1195,6 +1750,9 @@ isOneToOne: false
         isSetofReturn: false
       } },
 "delete_family":
+{ Args: { "p_id": string }; Returns: undefined
+                           },
+"delete_room":
 { Args: { "p_id": string }; Returns: undefined
                            },
 "delete_student":
@@ -1405,6 +1963,9 @@ isOneToOne: false
 "remove_coupon":
 { Args: { "p_enrollment_id": string,"p_reason": string }; Returns: undefined
                            },
+"remove_from_class":
+{ Args: { "p_membership_id": string,"p_reason"?: string }; Returns: undefined
+                           },
 "remove_from_family":
 { Args: { "p_reason": string,"p_student_id": string }; Returns: {
               "address": string | null,
@@ -1581,6 +2142,53 @@ isOneToOne: false
                           SetofOptions: {
         from: "*"
         to: "students"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"save_attendance":
+{ Args: { "p_class_id": string,"p_date": string,"p_marks": Json }; Returns: Json
+                           },
+"save_class":
+{ Args: { "p": Json,"p_force"?: boolean,"p_id": string }; Returns: Json
+                           },
+"save_room":
+{ Args: { "p_active": boolean,"p_capacity": number,"p_id": string,"p_name": string,"p_note": string }; Returns: {
+              "active": boolean,
+"capacity": number | null,
+"created_at": string,
+"id": string,
+"name": string,
+"note": string | null,
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "rooms"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"save_teacher":
+{ Args: { "p": Json,"p_id": string }; Returns: {
+              "address": string | null,
+"created_at": string,
+"created_by": string | null,
+"email": string | null,
+"employment_type": Database["public"]['Enums']["employment_type"],
+"first_name": string,
+"gender": Database["public"]['Enums']["gender"],
+"id": string,
+"joined_on": string,
+"languages": (string)[],
+"last_name": string,
+"left_on": string | null,
+"notes": string | null,
+"phone": string | null,
+"status": Database["public"]['Enums']["teacher_status"],
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "teachers"
         isOneToOne: true
         isSetofReturn: false
       } },
@@ -1843,6 +2451,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"set_teacher_salary":
+{ Args: { "p_amount": number,"p_effective_from": string,"p_reason": string,"p_teacher_id": string }; Returns: undefined
+                           },
 "set_transport":
 { Args: { "p_condition": string,"p_fee": number,"p_free": boolean,"p_id": string,"p_note": string,"p_pickup_note": string,"p_uses": boolean }; Returns: {
               "address": string | null,
@@ -2173,7 +2784,7 @@ isOneToOne: false
       } }
           }
           Enums: {
-            "admission_status": "not_charged"|"due"|"billed"|"waived","app_role": "super_admin"|"admin","bill_line_kind": "course"|"admission"|"transport","coupon_kind": "percent"|"fixed","created_via": "website"|"admin"|"import","discount_fund": "zakat"|"special"|"not_set","fee_type": "tuition"|"admission"|"transport","gender": "male"|"female","notification_kind": "new_enrollment"|"needs_review"|"reenrollment"|"second_course"|"import_done"|"bills_created"|"billing_stopped"|"scholarship_ended"|"month_waived"|"refund","payment_kind": "payment"|"refund","profile_status": "active"|"inactive","quran_level": "beginner"|"intermediate"|"advanced","referral_source": "facebook"|"whatsapp"|"youtube"|"website"|"friend_family"|"email"|"other","student_status": "pending"|"pending_review"|"contacted"|"enrolled"|"left"|"cancelled","teacher_pref": "male"|"female"|"none","weekday": "sat"|"sun"|"mon"|"tue"|"wed"|"thu"|"fri"
+            "admission_status": "not_charged"|"due"|"billed"|"waived","app_role": "super_admin"|"admin","attendance_mark": "present"|"absent"|"late"|"excused","bill_line_kind": "course"|"admission"|"transport","class_status": "active"|"closed","coupon_kind": "percent"|"fixed","created_via": "website"|"admin"|"import","discount_fund": "zakat"|"special"|"not_set","employment_type": "full_time"|"part_time"|"volunteer","fee_type": "tuition"|"admission"|"transport","gender": "male"|"female","notification_kind": "new_enrollment"|"needs_review"|"reenrollment"|"second_course"|"import_done"|"bills_created"|"billing_stopped"|"scholarship_ended"|"month_waived"|"refund","payment_kind": "payment"|"refund","profile_status": "active"|"inactive","quran_level": "beginner"|"intermediate"|"advanced","referral_source": "facebook"|"whatsapp"|"youtube"|"website"|"friend_family"|"email"|"other","student_status": "pending"|"pending_review"|"contacted"|"enrolled"|"left"|"cancelled","teacher_pref": "male"|"female"|"none","teacher_status": "active"|"inactive","weekday": "sat"|"sun"|"mon"|"tue"|"wed"|"thu"|"fri"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -2293,7 +2904,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "admission_status": ["not_charged", "due", "billed", "waived"],"app_role": ["super_admin", "admin"],"bill_line_kind": ["course", "admission", "transport"],"coupon_kind": ["percent", "fixed"],"created_via": ["website", "admin", "import"],"discount_fund": ["zakat", "special", "not_set"],"fee_type": ["tuition", "admission", "transport"],"gender": ["male", "female"],"notification_kind": ["new_enrollment", "needs_review", "reenrollment", "second_course", "import_done", "bills_created", "billing_stopped", "scholarship_ended", "month_waived", "refund"],"payment_kind": ["payment", "refund"],"profile_status": ["active", "inactive"],"quran_level": ["beginner", "intermediate", "advanced"],"referral_source": ["facebook", "whatsapp", "youtube", "website", "friend_family", "email", "other"],"student_status": ["pending", "pending_review", "contacted", "enrolled", "left", "cancelled"],"teacher_pref": ["male", "female", "none"],"weekday": ["sat", "sun", "mon", "tue", "wed", "thu", "fri"]
+            "admission_status": ["not_charged", "due", "billed", "waived"],"app_role": ["super_admin", "admin"],"attendance_mark": ["present", "absent", "late", "excused"],"bill_line_kind": ["course", "admission", "transport"],"class_status": ["active", "closed"],"coupon_kind": ["percent", "fixed"],"created_via": ["website", "admin", "import"],"discount_fund": ["zakat", "special", "not_set"],"employment_type": ["full_time", "part_time", "volunteer"],"fee_type": ["tuition", "admission", "transport"],"gender": ["male", "female"],"notification_kind": ["new_enrollment", "needs_review", "reenrollment", "second_course", "import_done", "bills_created", "billing_stopped", "scholarship_ended", "month_waived", "refund"],"payment_kind": ["payment", "refund"],"profile_status": ["active", "inactive"],"quran_level": ["beginner", "intermediate", "advanced"],"referral_source": ["facebook", "whatsapp", "youtube", "website", "friend_family", "email", "other"],"student_status": ["pending", "pending_review", "contacted", "enrolled", "left", "cancelled"],"teacher_pref": ["male", "female", "none"],"teacher_status": ["active", "inactive"],"weekday": ["sat", "sun", "mon", "tue", "wed", "thu", "fri"]
           }
         }
 } as const

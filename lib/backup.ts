@@ -1,8 +1,10 @@
 /**
- * Tables copied to the Google Sheet backup, with a stable sort column for
- * paging. Add each new table here when its migration lands (spec 16.1: "every table").
+ * Tables copied to the Google Sheet backup, with sort columns that give a stable
+ * order for paging (thenBy breaks ties). Add each new table here when its
+ * migration lands (spec 16.1: "every table"). submission_guard is left out on
+ * purpose: it holds only short-lived hashes for the public form.
  */
-export const BACKUP_TABLES = [
+export const BACKUP_TABLES: readonly { name: string; orderBy: string; thenBy?: string }[] = [
   { name: "settings", orderBy: "key" },
   { name: "profiles", orderBy: "created_at" },
   { name: "courses", orderBy: "sort_order" },
@@ -17,6 +19,21 @@ export const BACKUP_TABLES = [
   { name: "coupon_redemptions", orderBy: "redeemed_at" },
   { name: "notifications", orderBy: "created_at" },
   { name: "notification_reads", orderBy: "read_at" },
-] as const;
-
-export type BackupTable = (typeof BACKUP_TABLES)[number]["name"];
+  // Phase 3: billing
+  { name: "monthly_bills", orderBy: "created_at", thenBy: "id" },
+  { name: "bill_lines", orderBy: "created_at", thenBy: "id" },
+  { name: "payments", orderBy: "created_at", thenBy: "id" },
+  { name: "payment_allocations", orderBy: "id" },
+  { name: "discount_ledger", orderBy: "id" },
+  { name: "receipt_counters", orderBy: "year" },
+  // Phase 4: teachers, classes, attendance (salaries: read with the server key; the sheet is private)
+  { name: "teachers", orderBy: "created_at", thenBy: "id" },
+  { name: "teacher_courses", orderBy: "teacher_id", thenBy: "id" },
+  { name: "teacher_salaries", orderBy: "id" },
+  { name: "rooms", orderBy: "created_at", thenBy: "id" },
+  { name: "classes", orderBy: "created_at", thenBy: "id" },
+  { name: "class_slots", orderBy: "class_id", thenBy: "id" },
+  { name: "class_students", orderBy: "created_at", thenBy: "id" },
+  { name: "attendance_sessions", orderBy: "session_date", thenBy: "id" },
+  { name: "attendance_marks", orderBy: "session_id", thenBy: "student_id" },
+];

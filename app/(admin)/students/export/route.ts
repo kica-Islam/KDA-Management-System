@@ -5,6 +5,7 @@ import { type Cell, fileResponse, fileStamp, toCsv, toXlsx } from "@/lib/export"
 import { formatPhone } from "@/lib/phone";
 import { applyStudentFilters, CREATED_VIA, readStudentFilters, statusMeta, type StudentView } from "@/lib/students";
 import { createClient } from "@/lib/supabase/server";
+import { studentIdsForTeacher } from "@/lib/teachers";
 
 const VIEWS: Record<string, { view: StudentView; name: string }> = {
   all: { view: "all", name: "students" },
@@ -44,6 +45,7 @@ export async function GET(request: NextRequest) {
   const filters = readStudentFilters(Object.fromEntries(sp.entries()));
 
   const supabase = await createClient();
+  const teacherStudents = await studentIdsForTeacher(supabase, filters.teacher);
   const query = applyStudentFilters(
     supabase
       .from("student_list")
@@ -52,6 +54,7 @@ export async function GET(request: NextRequest) {
       ),
     view,
     filters,
+    teacherStudents,
   )
     .order("student_no", { ascending: false })
     .limit(5000);
