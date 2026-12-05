@@ -1,4 +1,5 @@
 import { ArrowLeft } from "lucide-react";
+import { Logo } from "@/components/brand/logo";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -110,20 +111,25 @@ async function ReceiptContent({
           </p>
         ) : null}
 
-        <header className="flex flex-wrap items-start justify-between gap-4 border-b border-gray-200 pb-4">
-          <div className="min-w-0">
-            <p className="text-h2 text-primary-900">{org.name || "Darul-Arqam"}</p>
-            {org.name_arabic ? (
-              <p className="text-body text-gray-700" lang="ar" dir="rtl">
-                {org.name_arabic}
+        <header className="flex flex-col gap-4 border-b border-gray-200 pb-4 sm:flex-row sm:items-start sm:justify-between print:flex-row print:items-start print:justify-between">
+          <div className="flex min-w-0 flex-1 items-start gap-3">
+            <Logo size={64} preload />
+            <div className="min-w-0">
+              <p className="text-h2 text-primary-900">{org.name || "Darul-Arqam"}</p>
+              {org.name_arabic ? (
+                <p className="text-body text-gray-700">
+                  <span lang="ar" dir="rtl">
+                    {org.name_arabic}
+                  </span>
+                </p>
+              ) : null}
+              <p className="mt-1 text-small text-gray-600">{org.address_english || org.address}</p>
+              <p className="text-small text-gray-600">
+                {[org.phone, org.email, org.website].filter(Boolean).join(" · ")}
               </p>
-            ) : null}
-            <p className="mt-1 text-small text-gray-600">{org.address_english || org.address}</p>
-            <p className="text-small text-gray-600">
-              {[org.phone, org.email, org.website].filter(Boolean).join(" · ")}
-            </p>
+            </div>
           </div>
-          <div className="sm:text-right print:text-right">
+          <div className="shrink-0 sm:text-right print:text-right">
             <h1 className="text-h3 text-gray-900">
               {refund ? "Refund" : "Receipt"}
               <span className="sr-only"> {r.receiptNo}</span>

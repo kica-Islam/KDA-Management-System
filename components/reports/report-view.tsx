@@ -1,4 +1,5 @@
 import { ArrowLeft, ChartColumn, Printer } from "lucide-react";
+import { Logo } from "@/components/brand/logo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { type ReactNode, Suspense } from "react";
@@ -62,12 +63,15 @@ async function Report({ def, searchParams }: { def: ReportDef; searchParams: Pro
           </Link>
           <PrintButton />
         </div>
-        <header className="border-b border-gray-200 pb-3">
-          <p className="text-small text-gray-500">Darul-Arqam · Report</p>
-          <h1 className="text-h1 text-gray-900">{def.title}</h1>
-          <p className="text-small text-gray-600">
-            {period} · printed {formatDateTime(new Date())}
-          </p>
+        <header className="flex items-start gap-3 border-b border-gray-200 pb-3">
+          <Logo size={48} preload />
+          <div className="min-w-0">
+            <p className="text-small text-gray-500">Darul-Arqam Islamic School &amp; Culture Center · Report</p>
+            <h1 className="text-h1 text-gray-900">{def.title}</h1>
+            <p className="text-small text-gray-600">
+              {period} · printed {formatDateTime(new Date())}
+            </p>
+          </div>
         </header>
         <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {data.kpis.map((k) => (

@@ -1,4 +1,5 @@
 import "server-only";
+import { EMAIL_LOGO_URL, LOGO_ALT } from "@/lib/brand";
 import { formatWon } from "@/lib/format";
 
 function esc(value: string): string {
@@ -19,10 +20,11 @@ function layout(title: string, intro: string, rows: Row[], outro: string[], foot
         `<tr><td style="padding:6px 12px 6px 0;color:#4b5563;vertical-align:top;white-space:nowrap">${esc(label)}</td><td style="padding:6px 0;color:#111827">${esc(value)}</td></tr>`,
     )
     .join("");
-  return `<!doctype html><html><body style="margin:0;background:#f7f8f7;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:20px;color:#111827">
+  return `<!doctype html><html><body style="margin:0;background:#f7f8fa;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:20px;color:#111827">
 <div style="max-width:560px;margin:0 auto;padding:24px 16px">
+<div style="text-align:center;margin:0 0 16px"><img src="${EMAIL_LOGO_URL}" width="72" height="72" alt="${esc(LOGO_ALT)}" style="display:inline-block;width:72px;height:72px;border:0;border-radius:36px;font-size:14px;line-height:20px;font-weight:bold;color:#0f2536"></div>
 <div style="background:#ffffff;border:1px solid #e5e7eb;border-radius:10px;padding:24px">
-<h1 style="margin:0 0 8px;font-size:20px;line-height:28px;color:#0e3b32">${esc(title)}</h1>
+<h1 style="margin:0 0 8px;font-size:20px;line-height:28px;color:#0f2536">${esc(title)}</h1>
 <p style="margin:0 0 16px">${esc(intro)}</p>
 <table role="presentation" style="border-collapse:collapse;width:100%">${tableRows}</table>
 ${outro.map((p) => `<p style="margin:16px 0 0">${esc(p)}</p>`).join("")}

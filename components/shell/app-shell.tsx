@@ -4,6 +4,7 @@ import { Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type ReactNode, Suspense, useEffect, useRef, useState } from "react";
+import { Logo } from "@/components/brand/logo";
 import { cn } from "@/lib/cn";
 import { locate, NAV, sectionHref } from "@/lib/nav";
 
@@ -46,6 +47,7 @@ export function AppShell({ topBarEnd, children }: { topBarEnd: ReactNode; childr
     <div className="min-h-dvh">
       {/* Desktop sidebar */}
       <aside
+        data-surface="dark"
         className={cn(
           "fixed inset-y-0 left-0 z-30 hidden flex-col bg-primary-900 transition-[width] duration-200 ease-out lg:flex print:hidden",
           collapsed ? "w-[72px]" : "w-[248px]",
@@ -89,7 +91,7 @@ export function AppShell({ topBarEnd, children }: { topBarEnd: ReactNode; childr
         }}
         className="m-0 h-dvh max-h-dvh w-[min(300px,85vw)] max-w-none bg-transparent p-0 backdrop:bg-gray-900/45 lg:hidden"
       >
-        <div className="flex h-full flex-col bg-primary-900 shadow-lg">
+        <div data-surface="dark" className="flex h-full flex-col bg-primary-900 shadow-lg">
           <div className="flex items-center justify-between pr-2">
             <Brand collapsed={false} />
             <button
@@ -148,12 +150,8 @@ function Brand({ collapsed }: { collapsed: boolean }) {
       )}
       aria-label="Darul-Arqam: go to dashboard"
     >
-      <span
-        aria-hidden="true"
-        className="inline-flex size-9 shrink-0 items-center justify-center rounded-sm bg-white/10 font-semibold text-white"
-      >
-        DA
-      </span>
+      {/* The emblem sits on its own navy disc; a faint ring separates it from the navy sidebar. */}
+      <Logo size={36} decorative className="ring-1 ring-white/20" />
       {collapsed ? null : (
         <span className="min-w-0 leading-tight">
           <span className="block truncate text-body font-semibold">Darul-Arqam</span>
@@ -208,7 +206,7 @@ function SidebarNav({
                   touch ? "h-11" : "h-10",
                   collapsed && "justify-center px-0",
                   active
-                    ? "bg-white/8 font-medium text-white before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-full before:bg-primary-600"
+                    ? "bg-white/8 font-medium text-white before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-full before:bg-gold-400"
                     : "text-sidebar-text hover:bg-white/5 hover:text-white",
                 )}
               >

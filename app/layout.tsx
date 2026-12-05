@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Noto_Naskh_Arabic, Noto_Sans_KR } from "next/font/google";
+import { SITE_URL } from "@/lib/brand";
 import "./globals.css";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"], display: "swap" });
@@ -21,10 +22,14 @@ export const metadata: Metadata = {
   title: { default: "KDA Management System", template: "%s · KDA" },
   description: "Admin system for Darul-Arqam Islamic School & Culture Center.",
   robots: { index: false, follow: false },
+  // Absolute URLs for Open Graph images: always the production address.
+  metadataBase: new URL(SITE_URL),
+  applicationName: "KDA Management System",
+  openGraph: { siteName: "Darul-Arqam Islamic School & Culture Center", locale: "en_US" },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0e3b32",
+  themeColor: "#0f2536",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

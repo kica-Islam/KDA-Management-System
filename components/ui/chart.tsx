@@ -8,7 +8,8 @@ import { formatWon } from "@/lib/format";
 /** DESIGN.md chart palette, in its fixed order (validated; never reorder). */
 export const CHART_COLORS = ["#257DE0", "#F47230", "#00B894", "#F2A600", "#EE7FAC", "#008A17", "#6A4CE2", "#EC4647"] as const;
 /** Single-series charts use primary-600. */
-export const SINGLE_SERIES = "#0f6b53";
+/** Single-series charts use the brand primary (DESIGN.md §2). */
+export const SINGLE_SERIES = "var(--color-primary-600)";
 
 /** How values are written. A plain string, so Server Components can pass it. */
 export type ChartUnit = "won" | "count";
