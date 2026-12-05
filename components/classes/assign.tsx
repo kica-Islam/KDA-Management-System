@@ -164,7 +164,7 @@ export function AssignClassButton({ enrollmentId, courseName, choices }: { enrol
         open={open}
         onClose={() => setOpen(false)}
         size="md"
-        title={`Choose a ${courseName} class`}
+        title={`Choose a class for ${courseName}`}
         description="Active classes for this course. You are warned if the class is full or the days, teacher or track do not match."
         footer={
           <Button variant="secondary" onClick={() => setOpen(false)}>

@@ -43,7 +43,11 @@ async function Content() {
       align: "right",
       cell: (r) =>
         r.classes ? (
-          <Link href={`/classes/routine?room=${r.id}`} className="tabular hover:text-primary-700 hover:underline">
+          <Link
+            href={`/classes/routine?room=${r.id}`}
+            className="-my-1 inline-flex h-8 min-w-8 items-center justify-end rounded-sm px-1.5 tabular hover:bg-primary-50 hover:text-primary-700 hover:underline"
+            aria-label={`${r.classes} ${r.classes === 1 ? "class" : "classes"} in ${r.name}: open the routine`}
+          >
             {r.classes}
           </Link>
         ) : (

@@ -142,7 +142,7 @@ Vercel builds every push through its Git integration. `main` goes to production;
 
 **Hobby only deploys commits authored by you.** Vercel compares the commit author with the GitHub account you sign in to Vercel with. Commits by anyone else (including Dependabot) are blocked, and Vercel's bot comments on the commit. Use one commit email everywhere (§13), and merge pull requests with **Create a merge commit** (§12), so the commit that lands on `main` is authored by you.
 
-**Every pull request** shows two checks from GitHub Actions ("Lint, types and build" and "Database types up to date") and a Vercel preview link. Merge only when both checks are green.
+**Every pull request** shows two checks from GitHub Actions ("Lint, types and build" and "Database types up to date") and a Vercel preview link. Merge only when both checks are green. When "Database types up to date" fails, the run keeps the types it generated for 3 days as the artifact `database-types` (on the run's summary page). Copy it to `lib/supabase/database.types.ts` and keep the `__InternalSupabase` block at the top of `Database`.
 
 ## 10. Migrations to the live database
 

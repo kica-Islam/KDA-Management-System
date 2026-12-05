@@ -121,7 +121,7 @@ export function AttendanceSheet({ classId, date, students, taken, backHref }: { 
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="size-11 md:size-11"
+                    className="md:size-11!"
                     aria-expanded={noteOpen}
                     aria-label={`${noteOpen ? "Hide" : "Add a"} note for ${s.student_name}`}
                     onClick={() =>

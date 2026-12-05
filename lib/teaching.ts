@@ -110,6 +110,8 @@ export function warningText(w: ClassWarning): string {
       return `The teacher already teaches ${s(w.other_class)} on ${dayLong(s(w.day))} ${s(w.other_starts_at)}–${s(w.other_ends_at)}, which overlaps ${s(w.starts_at)}–${s(w.ends_at)}.`;
     case "clash_room":
       return `The room is already used by ${s(w.other_class)} on ${dayLong(s(w.day))} ${s(w.other_starts_at)}–${s(w.other_ends_at)}, which overlaps ${s(w.starts_at)}–${s(w.ends_at)}.`;
+    case "clash_student":
+      return `The student is already in ${s(w.other_class)} on ${dayLong(s(w.day))} ${s(w.other_starts_at)}–${s(w.other_ends_at)}, which overlaps ${s(w.starts_at)}–${s(w.ends_at)}.`;
     case "teacher_course":
       return `${s(w.teacher)} is not recorded as teaching this course or track.`;
     case "over_capacity":

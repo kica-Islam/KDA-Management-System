@@ -43,7 +43,7 @@ async function Content({ studentId }: { studentId: string }) {
       <p className="text-small text-gray-600">Rate = (Present + Late) ÷ all marks without Excused.</p>
       <div className="grid gap-5 xl:grid-cols-2">
         {data.courses.map((c) => (
-          <Card key={c.course_id}>
+          <Card key={c.course_id} className="min-w-0">
             <CardHeader
               title={c.course_name}
               description={

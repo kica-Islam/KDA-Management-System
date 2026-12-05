@@ -302,9 +302,16 @@ declare
   v_new public.teachers;
   v_status public.teacher_status := coalesce(private.jtext(p, 'status'), 'active')::public.teacher_status;
   v_left date := case when v_status = 'inactive' then (private.jtext(p, 'left_on'))::date end;
+  -- Distinct, in the order given.
   v_languages text[] := array(
-    select distinct btrim(x) from jsonb_array_elements_text(coalesce(p -> 'languages', '[]'::jsonb)) x
-    where btrim(x) <> '' limit 12);
+    select s.v from (
+      select btrim(t.x) as v, min(t.n) as n
+      from jsonb_array_elements_text(coalesce(p -> 'languages', '[]'::jsonb)) with ordinality as t(x, n)
+      where btrim(t.x) <> ''
+      group by btrim(t.x)
+    ) s
+    order by s.n
+    limit 12);
   v_course record;
   v_courses jsonb := coalesce(p -> 'courses', '[]'::jsonb);
 begin
@@ -669,7 +676,8 @@ $$;
 
 -- Put a student's enrollment into a class (spec 7.1). The course must match.
 -- Warnings (confirm with p_force): class full, no preferred day matches, teacher gender
--- differs from the student's preference, different track.
+-- differs from the student's preference, different track, the student already in another
+-- class at an overlapping time.
 create function public.assign_to_class(p_class_id uuid, p_enrollment_id uuid, p_force boolean default false)
 returns jsonb
 language plpgsql
@@ -744,6 +752,25 @@ begin
       'class_track', (select t.name from public.tracks t where t.id = v_class.track_id),
       'enrollment_track', (select t.name from public.tracks t where t.id = v_enrollment.track_id)));
   end if;
+  -- The student already sits in another active class at an overlapping time.
+  v_warnings := v_warnings || coalesce((
+    select jsonb_agg(jsonb_build_object(
+        'code', 'clash_student',
+        'day', s.day,
+        'starts_at', to_char(s.starts_at, 'HH24:MI'),
+        'ends_at', to_char(s.ends_at, 'HH24:MI'),
+        'other_class_id', oc.id,
+        'other_class', oc.name,
+        'other_starts_at', to_char(o.starts_at, 'HH24:MI'),
+        'other_ends_at', to_char(o.ends_at, 'HH24:MI'))
+        order by s.day, s.starts_at)
+    from public.class_slots s
+    join public.class_slots o on o.day = s.day and o.starts_at < s.ends_at and s.starts_at < o.ends_at
+    join public.classes oc on oc.id = o.class_id and oc.status = 'active' and oc.id <> p_class_id
+    where s.class_id = p_class_id
+      and exists (select 1 from public.class_students cs
+                  where cs.class_id = oc.id and cs.student_id = v_enrollment.student_id and cs.left_on is null)
+  ), '[]'::jsonb);
   if jsonb_array_length(v_warnings) > 0 and not coalesce(p_force, false) then
     return jsonb_build_object('status', 'needs_confirmation', 'warnings', v_warnings);
   end if;
