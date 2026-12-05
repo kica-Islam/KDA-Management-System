@@ -20,14 +20,15 @@ export async function GET(request: Request) {
   const supabase = createAdminClient();
   const tables: Record<string, unknown[]> = {};
 
-  for (const { name, orderBy } of BACKUP_TABLES) {
+  for (const { name, orderBy, thenBy } of BACKUP_TABLES) {
     const rows: unknown[] = [];
     for (let from = 0; ; from += PAGE) {
-      const { data, error } = await supabase
-        .from(name)
+      let query = supabase
+        .from(name as "settings")
         .select("*")
-        .order(orderBy)
-        .range(from, from + PAGE - 1);
+        .order(orderBy);
+      if (thenBy) query = query.order(thenBy);
+      const { data, error } = await query.range(from, from + PAGE - 1);
       if (error) {
         return Response.json({ ok: false, error: `Could not read ${name}` }, { status: 500 });
       }

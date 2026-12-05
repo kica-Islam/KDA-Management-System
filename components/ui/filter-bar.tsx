@@ -29,6 +29,7 @@ export function FilterBar({
   searchValue,
   selects = [],
   keep = {},
+  showSearch = true,
 }: {
   searchName?: string;
   searchLabel: string;
@@ -37,10 +38,12 @@ export function FilterBar({
   selects?: FilterSelect[];
   /** Other params to keep, e.g. { size: "20" }. */
   keep?: Record<string, string | undefined>;
+  /** False for filter-only bars (searchLabel then names the form). */
+  showSearch?: boolean;
 }) {
   const pathname = usePathname();
   const formRef = useRef<HTMLFormElement>(null);
-  const active = Boolean(searchValue) || selects.some((s) => s.value);
+  const active = (showSearch && Boolean(searchValue)) || selects.some((s) => s.value);
   const keepEntries = Object.entries(keep).filter(([, v]) => v);
   const clearHref = keepEntries.length
     ? `${pathname}?${new URLSearchParams(keepEntries as [string, string][]).toString()}`
@@ -58,18 +61,20 @@ export function FilterBar({
       {keepEntries.map(([k, v]) => (
         <input key={k} type="hidden" name={k} value={v} />
       ))}
-      <div className="relative md:w-72">
-        <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-gray-500" />
-        <Input
-          type="search"
-          name={searchName}
-          defaultValue={searchValue}
-          placeholder={searchPlaceholder}
-          aria-label={searchLabel}
-          className="pl-9"
-          enterKeyHint="search"
-        />
-      </div>
+      {showSearch ? (
+        <div className="relative md:w-72">
+          <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-gray-500" />
+          <Input
+            type="search"
+            name={searchName}
+            defaultValue={searchValue}
+            placeholder={searchPlaceholder}
+            aria-label={searchLabel}
+            className="pl-9"
+            enterKeyHint="search"
+          />
+        </div>
+      ) : null}
       <div className="grid grid-cols-2 gap-2 md:flex md:flex-wrap">
         {selects.map((s) => (
           <Select

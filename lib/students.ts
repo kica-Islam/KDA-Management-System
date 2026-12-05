@@ -31,6 +31,8 @@ export type StudentFilters = {
   course: string;
   track: string;
   existing: "yes" | "no" | "";
+  /** Students now in this teacher's active classes (resolved with studentIdsForTeacher). */
+  teacher: string;
 };
 
 function one(v: string | string[] | undefined): string {
@@ -44,12 +46,14 @@ export function readStudentFilters(params: SearchParams): StudentFilters {
   const existing = one(params.existing);
   const course = one(params.course);
   const track = one(params.track);
+  const teacher = one(params.teacher);
   return {
     q: one(params.q).slice(0, 80),
     status: STATUSES.some((s) => s.value === status) ? (status as StudentStatus) : "",
     course: UUID.test(course) ? course : "",
     track: UUID.test(track) ? track : "",
     existing: existing === "yes" || existing === "no" ? existing : "",
+    teacher: UUID.test(teacher) ? teacher : "",
   };
 }
 
@@ -71,11 +75,16 @@ type Query = {
   or(filters: string): Query;
   contains(column: string, value: unknown): Query;
   ilike(column: string, pattern: string): Query;
+  in(column: string, values: unknown[]): Query;
 };
 
-/** Apply the list view and filters to a student_list query. */
-export function applyStudentFilters<Q>(query: Q, view: StudentView, f: StudentFilters): Q {
+/**
+ * Apply the list view and filters to a student_list query. `teacherStudents` is
+ * the result of studentIdsForTeacher when the teacher filter is set.
+ */
+export function applyStudentFilters<Q>(query: Q, view: StudentView, f: StudentFilters, teacherStudents?: string[] | null): Q {
   let q = query as unknown as Query;
+  if (f.teacher && teacherStudents) q = q.in("id", teacherStudents.length ? teacherStudents : ["00000000-0000-0000-0000-000000000000"]);
   if (view === "archived") q = q.not("archived_at", "is", null);
   else q = q.is("archived_at", null);
   if (view === "new") q = q.or("status.in.(pending,pending_review),has_unstarted.is.true");
@@ -91,7 +100,7 @@ export function applyStudentFilters<Q>(query: Q, view: StudentView, f: StudentFi
 /** The list URL to return to from a profile or receipt: an in-app list only. */
 export function safeReturnPath(value: string | null | undefined, fallback = "/students"): string {
   if (!value) return fallback;
-  const allowed = ["/students", "/notifications", "/billing", "/scholarships"].some((p) => value.startsWith(p));
+  const allowed = ["/students", "/notifications", "/billing", "/scholarships", "/teachers", "/classes", "/attendance"].some((p) => value.startsWith(p));
   if (!allowed || value.startsWith("//") || value.includes("\\")) return fallback;
   return value.slice(0, 500);
 }

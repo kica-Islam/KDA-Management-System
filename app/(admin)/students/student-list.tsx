@@ -19,6 +19,7 @@ import { readPage, type SearchParams, withParams } from "@/lib/pagination";
 import { formatPhone } from "@/lib/phone";
 import { applyStudentFilters, readStudentFilters, STATUSES, studentNo, type StudentView } from "@/lib/students";
 import { createClient } from "@/lib/supabase/server";
+import { loadTeacherOptions, studentIdsForTeacher } from "@/lib/teachers";
 
 const VIEW_META: Record<StudentView, { title: string; subtitle: string; path: string; empty: string }> = {
   all: {
@@ -106,8 +107,10 @@ async function StudentListContent({ view, searchParams }: { view: StudentView; s
   const filters = readStudentFilters(params);
   const page = readPage(params);
 
-  const [courses, result] = await Promise.all([
+  const teacherStudents = await studentIdsForTeacher(supabase, filters.teacher);
+  const [courses, teachers, result] = await Promise.all([
     loadCourses(supabase, { includeInactive: true }),
+    loadTeacherOptions(supabase, { includeInactive: true }),
     applyStudentFilters(
       supabase
         .from("student_list")
@@ -117,6 +120,7 @@ async function StudentListContent({ view, searchParams }: { view: StudentView; s
         ),
       view,
       filters,
+      teacherStudents,
     )
       .order("registered_at", { ascending: false })
       .range(page.from, page.to),
@@ -161,7 +165,7 @@ async function StudentListContent({ view, searchParams }: { view: StudentView; s
   const exportHref = `/students/export${exportParams === "?" ? "" : exportParams}`;
 
   const trackOptions = courses.flatMap((c) => c.tracks.map((t) => ({ value: t.id, label: `${c.name} · ${t.name}` })));
-  const filtered = Boolean(filters.q || filters.status || filters.course || filters.track || filters.existing);
+  const filtered = Boolean(filters.q || filters.status || filters.course || filters.track || filters.existing || filters.teacher);
 
   const chips = (r: Row) => (
     <span className="flex flex-wrap gap-1">
@@ -294,6 +298,13 @@ async function StudentListContent({ view, searchParams }: { view: StudentView; s
               allLabel: "All tracks",
               value: filters.track,
               options: trackOptions,
+            },
+            {
+              name: "teacher",
+              label: "Teacher",
+              allLabel: "All teachers",
+              value: filters.teacher,
+              options: teachers.map((t) => ({ value: t.id, label: t.active ? t.name : `${t.name} (inactive)` })),
             },
             {
               name: "existing",

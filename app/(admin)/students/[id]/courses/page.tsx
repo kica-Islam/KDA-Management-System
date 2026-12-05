@@ -9,6 +9,10 @@ import { formatMonthLong, formatWon } from "@/lib/format";
 import type { EnrollmentView, StudentProfile } from "@/lib/student-profile";
 import { createClient } from "@/lib/supabase/server";
 import { AdmissionControls, EndScholarshipButton } from "@/components/billing/student-controls";
+import { AssignClassButton, type ClassChoice, RemoveFromClassButton } from "@/components/classes/assign";
+import { type ClassRow, loadClasses } from "@/lib/classes";
+import { formatDay, slotsLabel } from "@/lib/teaching";
+import Link from "next/link";
 import { type AdmissionFee, toAdmissionFee } from "@/lib/settings";
 import { AdmissionKit } from "../overview-parts";
 import { ProfileShell } from "../profile-shell";
@@ -34,20 +38,41 @@ function StateBadge({ e, month }: { e: EnrollmentView; month: string }) {
 }
 
 /** The admission fee of each enrollment: its bill line (if billed) and that bill's status. */
+type InClass = { membershipId: string; joinedOn: string; cls: ClassRow };
+
 type AdmissionInfo = { amount: number; billMonth: string | null; billStatus: string | null; waived: boolean };
 
 async function Courses({ profile, isSuperAdmin }: { profile: StudentProfile; isSuperAdmin: boolean }) {
   const { student, enrollments, month } = profile;
   const supabase = await createClient();
   const ids = enrollments.map((e) => e.id);
-  const [allCourses, activeCourses, { data: lines }, { data: admissionSetting }] = await Promise.all([
+  const [allCourses, activeCourses, { data: lines }, { data: admissionSetting }, allClasses, { data: memberships }] = await Promise.all([
     loadCourses(supabase, { includeInactive: true }),
     loadCourses(supabase),
     ids.length
       ? supabase.from("bill_lines").select("enrollment_id, amount, waived_at, bill_id").eq("kind", "admission").in("enrollment_id", ids)
       : Promise.resolve({ data: [] as never[] }),
     supabase.from("settings").select("value").eq("key", "admission_fee").maybeSingle(),
+    loadClasses(supabase),
+    supabase.from("class_students").select("id, enrollment_id, class_id, joined_on").eq("student_id", student.id).is("left_on", null),
   ]);
+  const classById = new Map(allClasses.map((c) => [c.id, c]));
+  const classesFor = (enrollmentId: string): InClass[] =>
+    (memberships ?? [])
+      .filter((m) => m.enrollment_id === enrollmentId && classById.has(m.class_id))
+      .map((m) => ({ membershipId: m.id, joinedOn: m.joined_on, cls: classById.get(m.class_id) as ClassRow }));
+  const choicesFor = (e: EnrollmentView): ClassChoice[] => {
+    const inIds = new Set(classesFor(e.id).map((x) => x.cls.id));
+    return allClasses
+      .filter((c) => c.status === "active" && c.course_id === e.course_id && !inIds.has(c.id))
+      .map((c) => ({
+        id: c.id,
+        name: c.name,
+        detail: [c.track_name ?? "Any track", c.teacher_name ?? "No teacher", slotsLabel(c.slots)].join(" · "),
+        members: c.members,
+        capacity: c.capacity,
+      }));
+  };
   const billIds = (lines ?? []).map((l) => l.bill_id);
   const { data: bills } = billIds.length
     ? await supabase.from("bill_summary").select("id, bill_month, status").in("id", billIds)
@@ -98,6 +123,9 @@ async function Courses({ profile, isSuperAdmin }: { profile: StudentProfile; isS
             admission={admission.get(e.id) ?? null}
             admissionFee={admissionFee}
             isSuperAdmin={isSuperAdmin}
+            studentName={`${student.first_name} ${student.last_name}`}
+            inClasses={classesFor(e.id)}
+            classChoices={choicesFor(e)}
           />
         ))
       )}
@@ -117,6 +145,9 @@ async function Courses({ profile, isSuperAdmin }: { profile: StudentProfile; isS
               admission={admission.get(e.id) ?? null}
               admissionFee={admissionFee}
               isSuperAdmin={isSuperAdmin}
+              studentName={`${student.first_name} ${student.last_name}`}
+            inClasses={classesFor(e.id)}
+              classChoices={choicesFor(e)}
             />
           ))}
         </section>
@@ -149,6 +180,9 @@ function CourseCard({
   admission,
   admissionFee,
   isSuperAdmin,
+  studentName,
+  inClasses,
+  classChoices,
 }: {
   e: EnrollmentView;
   month: string;
@@ -157,6 +191,9 @@ function CourseCard({
   admission: AdmissionInfo | null;
   admissionFee: AdmissionFee;
   isSuperAdmin: boolean;
+  studentName: string;
+  inClasses: InClass[];
+  classChoices: ClassChoice[];
 }) {
   const ended = e.state === "ended";
   const adm = admissionBadge(e, admission, admissionFee.amount);
@@ -253,6 +290,35 @@ function CourseCard({
                 includes={admissionFee.includes}
               />
             </div>
+          </div>
+        ) : null}
+
+        {e.course_id && (!ended || inClasses.length) ? (
+          <div className="flex flex-col gap-2 rounded-sm border border-gray-200 px-3 py-3 md:px-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h4 className="text-caption text-gray-600">{inClasses.length > 1 ? "Classes" : "Class"}</h4>
+              {!ended ? <AssignClassButton enrollmentId={e.id} courseName={e.course_name ?? "course"} choices={classChoices} /> : null}
+            </div>
+            {inClasses.length ? (
+              <ul className="flex flex-col divide-y divide-gray-100">
+                {inClasses.map(({ membershipId, joinedOn, cls }) => (
+                  <li key={membershipId} className="flex items-center justify-between gap-2 py-1.5">
+                    <div className="min-w-0">
+                      <Link href={`/classes/${cls.id}?from=${encodeURIComponent(`/students/${studentId}/courses`)}`} className="font-medium text-gray-900 hover:text-primary-700 hover:underline">
+                        {cls.name}
+                      </Link>
+                      <p className="text-small text-gray-600">
+                        {[cls.teacher_name ?? "No teacher", cls.room_name, slotsLabel(cls.slots)].filter(Boolean).join(" · ")}
+                        <span className="text-gray-500"> · since {formatDay(joinedOn)}</span>
+                      </p>
+                    </div>
+                    <RemoveFromClassButton membershipId={membershipId} studentName={studentName} className={cls.name} compact />
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-small text-gray-600">Not in a class yet.</p>
+            )}
           </div>
         ) : null}
 
