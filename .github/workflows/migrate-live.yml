@@ -1,0 +1,94 @@
+# Applies supabase/migrations to the LIVE project. Never runs on push: start it by
+# hand (Actions → "Migrate live database" → Run workflow) from main, after the
+# migration is tested on kda-dev. The "production" environment holds the live
+# secrets and waits for the required reviewer's approval. Steps: docs/SETUP.md §10.
+name: Migrate live database
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "dry-run lists the pending migrations; apply runs them"
+        type: choice
+        options: [dry-run, apply]
+        default: dry-run
+      confirm:
+        description: 'Type MIGRATE LIVE to continue'
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: migrate-live
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Check the request
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Main branch and typed confirmation
+        env:
+          REF: ${{ github.ref }}
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          if [ "$REF" != "refs/heads/main" ]; then
+            echo "::error::Run this workflow from main only (got $REF)."
+            exit 1
+          fi
+          if [ "$CONFIRM" != "MIGRATE LIVE" ]; then
+            echo "::error::Type MIGRATE LIVE in the confirm box to continue."
+            exit 1
+          fi
+
+  migrate:
+    name: Migrate live (${{ inputs.mode }})
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Holds SUPABASE_ACCESS_TOKEN (and optionally SUPABASE_DB_PASSWORD) and the
+    # SUPABASE_PROJECT_REF variable; the job waits here for approval.
+    environment: production
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 3.5.0
+
+      - name: Check the environment settings
+        run: |
+          if ! printf '%s' "$PROJECT_REF" | grep -Eq '^[a-z]{20}$'; then
+            echo "::error::Set the SUPABASE_PROJECT_REF variable in the production environment (the live project ref, 20 letters)."
+            exit 1
+          fi
+          if [ -z "$SUPABASE_ACCESS_TOKEN" ]; then
+            echo "::error::Add the SUPABASE_ACCESS_TOKEN secret to the production environment."
+            exit 1
+          fi
+
+      - name: Pending migrations (dry run)
+        run: |
+          if [ -n "$SUPABASE_DB_PASSWORD" ]; then
+            supabase db push --remote="$PROJECT_REF" --password "$SUPABASE_DB_PASSWORD" --skip-vault --dry-run
+          else
+            supabase db push --remote="$PROJECT_REF" --skip-vault --dry-run
+          fi
+
+      - name: Apply migrations
+        if: inputs.mode == 'apply'
+        run: |
+          if [ -n "$SUPABASE_DB_PASSWORD" ]; then
+            supabase db push --remote="$PROJECT_REF" --password "$SUPABASE_DB_PASSWORD" --skip-vault --yes
+          else
+            supabase db push --remote="$PROJECT_REF" --skip-vault --yes
+          fi

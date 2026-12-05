@@ -1,0 +1,80 @@
+# CI: every push and pull request. Uses no secrets: the build gets placeholder
+# public values and never reads a database; the types check runs the migrations
+# on a throwaway database inside the runner.
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    # Required status check on main (docs/SETUP.md §12). Keep the name in step.
+    name: Lint, types and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Route types
+        run: npx next typegen
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Type-check
+        run: npx tsc --noEmit
+
+      - name: Build
+        run: npm run build
+        env:
+          # Placeholders only. No real key belongs in this file.
+          NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_placeholder
+          NEXT_TELEMETRY_DISABLED: "1"
+
+  db-types:
+    # Required status check on main (docs/SETUP.md §12). Keep the name in step.
+    name: Database types up to date
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          # Same CLI as local development; update both together.
+          version: 3.5.0
+
+      - name: Start a throwaway database and apply every migration
+        run: supabase db start
+
+      - name: Generate types from the migrations
+        run: supabase gen types typescript --local > "$RUNNER_TEMP/database.types.ts"
+
+      - name: Compare with lib/supabase/database.types.ts
+        run: node scripts/check-db-types.mjs "$RUNNER_TEMP/database.types.ts"
+
+      - name: Stop the database
+        if: always()
+        run: supabase stop --no-backup

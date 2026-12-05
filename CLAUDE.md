@@ -89,3 +89,5 @@ Work in this order and finish each phase before starting the next (spec 17). Bef
 - `npx supabase gen types typescript --remote > lib/supabase/database.types.ts` — regenerate types after each migration (from kda-dev)
 - Live project: never from this machine. Migrations reach live only through the manual GitHub Actions workflow "Migrate live database" (`docs/SETUP.md` §10), after testing on kda-dev and after the user confirms.
 - First-time setup steps (Supabase, Vercel env vars, backup): `docs/SETUP.md`
+
+**Branches and CI.** The repository is public and `main` is protected (`docs/SETUP.md` §12): work on a branch, push it, open a pull request; it merges with a merge commit once both CI checks pass ("Lint, types and build" and "Database types up to date", `.github/workflows/ci.yml`). CI uses no secrets. The types check runs every migration on a throwaway database and compares the result with `lib/supabase/database.types.ts` (`scripts/check-db-types.mjs`), so commit regenerated types with every migration. Never put a real key, student data or a screenshot in the repository.

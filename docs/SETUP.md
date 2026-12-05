@@ -14,7 +14,12 @@ The app also refuses anyone without an active admin profile, so this is a second
 
 ## 2. Vercel: environment variables
 
-Open the Vercel project → **Settings → Environment Variables** and add these for **Production** (and Preview if you use it):
+Open the Vercel project → **Settings → Environment Variables** and add every name below twice:
+
+- **Production**: the values from the **live** Supabase project and the real Turnstile keys.
+- **Preview**: the values from **kda-dev** and the Turnstile test keys (step 6), so pull-request previews never touch live data.
+
+Leave **Development** empty: local work reads `.env.development.local` (§8).
 
 | Name | Where to get it | Browser-safe? |
 |---|---|---|
@@ -96,3 +101,100 @@ Local development and testing use a separate Supabase project, **kda-dev**, neve
 - No live key is kept locally. Keep `.env.local` and `.env.production.local` absent: Next.js loads them automatically, so a live key there could reach a local build or the dev server.
 - The Supabase CLI is linked to kda-dev: `npx supabase db push --remote` and `npx supabase gen types ... --remote` change and read kda-dev.
 - Migrations reach the **live** project only through the manual GitHub Actions workflow (§10), after the change is tested on kda-dev.
+
+## 9. Vercel: deployments from GitHub (Hobby)
+
+Vercel builds every push through its Git integration. `main` goes to production; every other branch and pull request gets a preview on kda-dev values (§2).
+
+1. Vercel → **Add New → Project** → import `kica-Islam/KDA-Management-System`. Framework: **Next.js**. Leave the build command and output folder as they are. Node 24 comes from `package.json`.
+2. Add the environment variables (§2) **before** the first deploy.
+3. **Settings → Git**: Production Branch = `main`. Keep **Git Fork Protection** on. A pull request from someone else's fork then deploys only after you authorise it; otherwise it would run with the Preview (kda-dev) keys.
+4. **Settings → Deployment Protection**: turn on **Vercel Authentication** with **Standard Protection**, so only you can open preview addresses (they show kda-dev data).
+5. Supabase **kda-dev** → **Authentication → URL Configuration** → **Redirect URLs**: add `https://*-<your-vercel-team-slug>.vercel.app/**`, so sign-in links work on previews.
+6. **Settings → Cron Jobs**: after the first production deploy, check `/api/cron/keep-alive` and `/api/cron/billing` are listed (they run on production only). On Hobby a job runs once a day at most and within the hour it is set for.
+
+**Hobby only deploys commits authored by you.** Vercel compares the commit author with the GitHub account you sign in to Vercel with. Commits by anyone else (including Dependabot) are blocked, and Vercel's bot comments on the commit. Use one commit email everywhere (§13), and merge pull requests with **Create a merge commit** (§12), so the commit that lands on `main` is authored by you.
+
+**Every pull request** shows two checks from GitHub Actions ("Lint, types and build" and "Database types up to date") and a Vercel preview link. Merge only when both checks are green.
+
+## 10. Migrations to the live database
+
+Migrations never run on live by themselves. The workflow **Migrate live database** (`.github/workflows/migrate-live.yml`) runs only when you start it, only from `main`, and only after you approve it.
+
+### Set up once
+
+1. GitHub repo → **Settings → Environments → New environment** → name it exactly `production`.
+2. **Deployment protection rules**: tick **Required reviewers** and add yourself. Leave **Prevent self-review** off (you start the run and approve it). Save.
+3. **Deployment branches and tags**: choose **Selected branches and tags** → add `main`.
+4. **Environment secrets → Add environment secret** (paste each value straight into GitHub, nowhere else):
+
+   | Name | Value |
+   |---|---|
+   | `SUPABASE_ACCESS_TOKEN` | Supabase → your account → **Access Tokens** → **Generate new token**. If Supabase offers a scoped token, limit it to the **live** project with `projects_read`, `database_pooling_config_read` and `database_write`. Give it an expiry date and note it in your calendar. |
+   | `SUPABASE_DB_PASSWORD` | Optional. The **live** database password (Supabase → live project → **Project Settings → Database**). Only needed if the token cannot write to the database. |
+
+5. **Environment variables → Add environment variable**: `SUPABASE_PROJECT_REF` = the live project ref (the 20 letters in the live project's dashboard address). It is not a secret, but keep it here, not in the code.
+
+No other GitHub secret is needed: CI uses none.
+
+### Each time a migration goes live
+
+Write migrations so the code already on `main` keeps working with the new schema (add columns and functions; rename or drop only in a later release). Then:
+
+1. On a branch: create the migration, push it to **kda-dev** (`npx supabase db push --remote`), regenerate the types, test, open a pull request with the migration and the types, and merge it when CI is green.
+2. GitHub → **Actions → Migrate live database → Run workflow** → branch `main`, mode **dry-run**, confirm `MIGRATE LIVE` → **Run**.
+3. Open the run → **Review deployments** → tick `production` → **Approve and deploy**. Read the list of pending migrations in the log.
+4. Run it again with mode **apply** and approve it. The log shows each migration as it is applied.
+5. Merge the code that uses the new schema.
+
+A wrong confirmation or a branch other than `main` stops the run before anything asks for approval. Only one run can happen at a time.
+
+## 11. GitHub settings for a public repository
+
+Turn these on as soon as the repository is public (they are free for public repositories):
+
+1. **Settings → Advanced Security** (on some accounts **Code security**):
+   - **Secret Protection** (secret scanning): **Enable**.
+   - **Push protection**: **Enable**. GitHub then refuses a push that contains a known key format.
+   - **Dependabot alerts** and **Dependabot security updates**: **Enable**.
+   - **Private vulnerability reporting**: **Enable**, so people can report a security problem without opening a public issue.
+2. **Settings → Actions → General**:
+   - **Approval for running fork pull request workflows from contributors**: choose **Require approval for all external contributors**. A stranger's pull request then runs no workflow until you approve it.
+   - **Workflow permissions**: choose **Read repository contents and packages permissions**, and leave **Allow GitHub Actions to create and approve pull requests** unticked.
+3. **Settings → General → Features**: untick **Wikis** and **Projects** if you do not use them.
+
+Secrets in GitHub Environments are never given to workflows from forks, and CI itself uses no secrets, so a fork pull request cannot read any key.
+
+## 12. Protect the main branch
+
+Do this after the first push of `.github/workflows/ci.yml`, once the two checks have run once (GitHub only offers check names it has seen).
+
+1. **Settings → General → Pull Requests**: tick **Allow merge commits**; untick **Allow squash merging** and **Allow rebase merging**. Tick **Automatically delete head branches**.
+2. **Settings → Rules → Rulesets → New ruleset → Import a ruleset** → upload the file `.github/rulesets/protect-main.json` from the project folder on your computer → check the rules shown → **Create**.
+
+The ruleset ("Protect main") applies to the default branch:
+
+- changes arrive only through a pull request (0 approvals, because you cannot approve your own pull request);
+- both CI checks, **Lint, types and build** and **Database types up to date**, must pass;
+- merge commits only (so the commit on `main` is yours, which Vercel Hobby needs);
+- no force-push and no deletion of `main`;
+- nobody is on the bypass list. In an emergency you can switch the ruleset to **Disabled** and back.
+
+From then on: create a branch, push it, open a pull request, wait for the checks and the Vercel preview, then **Merge pull request** (merge commit).
+
+## 13. One commit email for GitHub, Vercel and git
+
+Vercel Hobby deploys a commit only when its author is you, matched through your GitHub account.
+
+1. GitHub → **Settings → Emails**: the address you commit with must be listed and **verified**. If **Keep my email addresses private** is on, GitHub uses your `…@users.noreply.github.com` address for merges made on the website; that address is also yours, so Vercel accepts it.
+2. Vercel → **Account Settings → Authentication**: GitHub must be connected (the same GitHub account).
+3. In this project folder, pin the address for this repository so a global change elsewhere cannot affect it:
+
+   ```
+   git config user.email "<the verified GitHub email>"
+   git config user.name "<your name>"
+   ```
+
+4. Check before pushing: `git log -3 --format="%h %an <%ae>"` shows that address on every new commit.
+
+Commits are public in a public repository, including their author email. If you prefer not to show your address, use the GitHub `noreply` address in step 3 instead (it is listed under **Settings → Emails**).
